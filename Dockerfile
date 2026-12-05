@@ -63,6 +63,10 @@ ENV RAILS_ENV="development" \
     BUNDLE_DEPLOYMENT="0" \
     BUNDLE_WITHOUT=""
 
+# O estágio build instala só as gems de produção; aqui entram as de desenvolvimento e teste
+# (rubocop, brakeman, bundler-audit, capybara...). Um volume bundle_cache novo é copiado desta imagem.
+RUN bundle install
+
 CMD ["./bin/dev", "-b", "0.0.0.0"]
 
 

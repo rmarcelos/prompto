@@ -7,7 +7,7 @@ Aplicação Rails 8 com Propshaft, Turbo, Vue 3 via CDN, PostgreSQL e ActiveStor
 - Ruby conforme [.ruby-version](.ruby-version)
 - PostgreSQL 17+
 - libvips
-- Docker e docker-compose para execução containerizada
+- Docker com o Compose v2 (`docker compose`) para execução containerizada
 
 ## Windows e fim de linha
 
@@ -45,15 +45,93 @@ bin/rails db:prepare
 bin/dev
 ```
 
+Se o banco de desenvolvimento ou o de teste ainda não tem schema, o `db:prepare` carrega o schema e roda o seed de desenvolvimento ([contas](#contas-de-desenvolvimento)).
+
 ## Docker
 
-O ambiente de desenvolvimento sobe web e PostgreSQL:
+O `docker-compose.yml` sobe o PostgreSQL e o app em modo de desenvolvimento, em `http://localhost:3000`:
 
 ```sh
-docker-compose up --build
+docker compose up
 ```
 
-O serviço web executa `bin/rails db:prepare` antes de iniciar o servidor em `http://localhost:3000`.
+Na primeira vez, o `up` constrói a imagem sozinho. Use `docker compose up --build` só quando o `Dockerfile` ou o `Gemfile.lock` mudarem: o código entra por um volume, então um `--build` a cada mudança de código só reinstala gems à toa.
+
+Na subida, o serviço `web`:
+
+1. completa as gems do volume `bundle_cache` (`bundle check || bundle install`), o que só demora quando o `Gemfile.lock` muda;
+2. roda `bin/rails db:prepare`, que cria os bancos de desenvolvimento e de teste e, se algum deles ainda não tem schema, carrega o schema e roda o seed de desenvolvimento;
+3. inicia o servidor com `bin/dev`.
+
+Depois de mudar o `Gemfile.lock`, rode `docker compose run --rm web bundle install` (ou um `docker compose up`) antes de outros `docker compose run`; senão eles param com "Could not find gem".
+
+Quando os dois bancos já têm schema, o `db:prepare` só roda as migrações. Para refazer os dados de exemplo:
+
+```sh
+docker compose run --rm web bin/rails db:seed    # idempotente: recria o que falta e volta as senhas para prompto-dev-123
+docker compose stop web                          # o db:reset falha (PG::ObjectInUse) com o app de pé
+docker compose run --rm web bin/rails db:reset   # apaga e recria os bancos de desenvolvimento e de teste
+```
+
+### Variáveis
+
+O Compose lê estas variáveis do ambiente ou de um arquivo `.env` na raiz (ignorado pelo Git). O `.env.example` traz as variáveis de produção: não o copie para o `.env` de desenvolvimento.
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `WEB_PORT` | `3000` | porta do app no host |
+| `POSTGRES_DB` | `prompto_development` | banco de desenvolvimento |
+| `POSTGRES_TEST_DB` | `prompto_test` | banco de teste |
+| `POSTGRES_USER` e `POSTGRES_PASSWORD` | `postgres` e `postgres` | usuário do PostgreSQL |
+
+Por exemplo, para usar a porta 3001:
+
+```sh
+WEB_PORT=3001 docker compose up              # bash
+$env:WEB_PORT = "3001"; docker compose up    # PowerShell
+```
+
+### Portões de qualidade no Docker
+
+```sh
+docker compose run --rm -e RAILS_ENV=test web bin/rails db:prepare test
+docker compose run --rm web bin/rubocop
+docker compose run --rm web bin/brakeman --no-pager
+docker compose run --rm web bin/bundler-audit
+```
+
+O banco de teste não recebe seed: os testes usam fixtures.
+
+O `bin/brakeman` (o mesmo do CI) roda com `--ensure-latest`. Se ele sair com código 5 e a mensagem "is not the latest version", a análise não rodou: atualize a gem (`bundle update brakeman`); enquanto isso, use `docker compose run --rm web bundle exec brakeman --no-pager`.
+
+## Seeds
+
+O `db/seeds.rb` carrega o seed do ambiente: `db/seeds/development.rb` ou `db/seeds/production.rb`. Em `test` ele não faz nada.
+
+### Contas de desenvolvimento
+
+O seed de desenvolvimento cria estas contas, todas com a senha `prompto-dev-123`:
+
+| E-mail | Papel |
+|---|---|
+| `admin@prompto.local` | admin |
+| `moderator@prompto.local` | moderator |
+| `user@prompto.local` | user |
+| `ana@`, `bruno@`, `carla@`, `diego@`, `elisa@` e `fabio@prompto.local` | user (autores e favoritos do ranking) |
+
+Ele também cria categorias, etiquetas, equipes, prompts, comentários e favoritos de exemplo. O usuário `system@app.local` (papel user) só existe para receber a autoria de prompts e comentários de contas excluídas: a senha dele é aleatória e ninguém faz login com ele.
+
+### Produção
+
+Em produção, o seed cria só o superadmin, com papel admin, e o usuário `system`, sem dados de exemplo. Ele lê do `.env` (veja o `.env.example`):
+
+- `SUPERADMIN_EMAIL`: obrigatória;
+- `SUPERADMIN_PASSWORD`: obrigatória enquanto o superadmin não existe, com 10 caracteres ou mais;
+- `SUPERADMIN_NAME`: opcional (padrão `Superadmin`).
+
+Se falta uma variável obrigatória, ou ela está vazia, o seed para com a mensagem `Falta SUPERADMIN_...` antes de gravar qualquer coisa. Se o superadmin já existe, o seed só garante o papel admin: não troca a senha nem o nome. A cada execução, o `system` volta ao papel user e recebe uma nova senha aleatória.
+
+O `db:prepare` da imagem de produção só roda o seed quando o banco ainda não tem schema. Se essa primeira execução falhar, corrija o `.env` e rode `bin/rails db:seed`: nas subidas seguintes o schema já existe e o seed não roda de novo.
 
 ## ActiveStorage e S3
 
@@ -77,6 +155,8 @@ bin/rubocop
 bin/brakeman --no-pager
 bin/bundler-audit
 ```
+
+No Docker, use os comandos de [Portões de qualidade no Docker](#portões-de-qualidade-no-docker). Se o `bin/brakeman` sair com código 5 ("is not the latest version"), a análise não rodou: veja a nota nessa seção.
 
 ## Contribuindo
 
