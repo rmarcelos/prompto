@@ -9,6 +9,22 @@ Aplicação Rails 8 com Propshaft, Turbo, Vue 3 via CDN, PostgreSQL e ActiveStor
 - libvips
 - Docker e docker-compose para execução containerizada
 
+## Windows e fim de linha
+
+O `.gitattributes` força LF em todos os arquivos de texto, no repositório e na cópia de trabalho. Scripts `bin/*` com CRLF quebram dentro do Docker (`/usr/bin/env: 'ruby\r'`). No Windows, configure também o repositório:
+
+```sh
+git config core.autocrlf false
+```
+
+Para conferir (no Git Bash ou no WSL), este comando não deve listar nada:
+
+```sh
+git ls-files --eol | grep -E 'crlf|mixed'
+```
+
+Se o clone é anterior a essa regra e ainda lista arquivos, faça commit e push do seu trabalho e clone o repositório de novo. Nesse clone antigo, use `git -c core.autocrlf=true status` para ver só as mudanças reais e adicione apenas esses arquivos (não use `git commit -a`, que gravaria todos os arquivos em CRLF). `git add --renormalize .` não resolve esse caso: ele corrige o índice, mas não os arquivos no disco.
+
 ## Ambiente local sem Docker
 
 Configure as variáveis de banco conforme necessário:

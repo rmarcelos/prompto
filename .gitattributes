@@ -1,5 +1,14 @@
 # See https://git-scm.com/docs/gitattributes for more about git attribute files.
 
+# Fim de linha: LF no repositório e na cópia de trabalho, inclusive no Windows.
+# Fica no topo para que as regras mais específicas abaixo prevaleçam.
+* text=auto eol=lf
+
+# Binários: sem conversão de fim de linha e sem diff textual.
+*.png binary
+*.jpg binary
+*.ico binary
+
 # Mark the database schema as having been generated.
 db/schema.rb linguist-generated
 
