@@ -77,3 +77,45 @@ bin/rubocop
 bin/brakeman --no-pager
 bin/bundler-audit
 ```
+
+## Contribuindo
+
+### Branches
+
+O trabalho é dividido em fases, e cada fase em tarefas com ID `T<nn>` (ex.: `T12`). Cada fase tem uma branch própria, criada a partir da `main` atualizada, no formato `fase/F<n>-<slug>`:
+
+```sh
+git switch main
+git pull
+git switch -c fase/F1-seguranca
+```
+
+### Commits
+
+Um commit por tarefa, com a mensagem `T<nn>: <resumo>`. O resumo começa com um verbo no presente, na 3ª pessoa, como se completasse a frase "este commit...", em minúscula e sem ponto final:
+
+```text
+T02: normaliza fim de linha para LF
+T12: restringe users#destroy a admin
+```
+
+Ajustes pedidos na revisão não ficam como commit separado: entram como `fixup!` do commit da tarefa e são juntados a ele antes do merge.
+
+```sh
+git commit --fixup=<hash do commit da tarefa>
+git rebase --autosquash main
+```
+
+O `--autosquash` sem `-i` exige Git 2.44 ou mais novo. Em versões anteriores, use `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash main`.
+
+Se a branch da fase já está no remoto, o rebase reescreve o histórico dela: publique com `git push --force-with-lease`. Isso vale só para a branch da fase. Na `main`, nunca use `push --force`. Nunca pule os hooks com `--no-verify`.
+
+### PR da fase
+
+Quando todas as tarefas da fase estiverem concluídas, abra um PR da branch da fase para a `main` com:
+
+- um resumo da fase;
+- a lista de tarefas, uma por linha, com o ID e o resumo;
+- o link (arquivo e linha) de cada teste de regressão. Esses testes levam no nome o ID do achado (o problema corrigido), como `test "S4: salvar prompt de equipe não o apaga"`. Para rodar um deles sozinho: `bin/rails test <arquivo>:<linha>`.
+
+O PR só entra na `main` se os comandos da seção [Qualidade](#qualidade) passarem sem nenhum problema novo em relação à `main`: falha de teste, ofensa do RuboCop, aviso do Brakeman ou gem vulnerável. Faça o merge sem squash, para que cada tarefa continue sendo um commit na `main`.
