@@ -28,12 +28,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       updater: user
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get prompts_path
 
@@ -109,12 +104,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     Favorite.create!(user: fan_two, prompt: leading_prompt)
     Favorite.create!(user: fan_one, prompt: trailing_prompt)
 
-    post login_path, params: {
-      session: {
-        email: fan_one.email,
-        password: "123456"
-      }
-    }
+    sign_in fan_one
 
     get prompts_path, params: { ranking_period: 'general', ranking_metric: 'most_liked' }
 
@@ -167,12 +157,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    post login_path, params: {
-      session: {
-        email: fans.first.email,
-        password: "123456"
-      }
-    }
+    sign_in fans.first
 
     get prompts_path, params: { ranking_period: 'general', ranking_metric: 'most_liked' }
 
@@ -214,12 +199,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       updater: user
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get prompts_path
 
@@ -285,12 +265,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       updater: other_user
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get prompts_path
 
@@ -339,12 +314,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
 
     Favorite.create!(user: viewer, prompt: prompt)
 
-    post login_path, params: {
-      session: {
-        email: viewer.email,
-        password: "123456"
-      }
-    }
+    sign_in viewer
 
     get prompts_path
 
@@ -382,12 +352,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       )
     end
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get prompts_path, params: { query: 'Prompt paginado', search_in: 'title', order_by: 'recent' }
 
@@ -477,12 +442,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     Favorite.create!(user: fan_two, prompt: most_liked_prompt)
     Favorite.create!(user: fan_one, prompt: less_liked_prompt)
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get prompts_path, params: { query: 'buscado', search_in: 'title', order_by: 'most_liked' }
 
@@ -538,12 +498,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       updater: user
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get prompts_path, params: { category_id: primary_category.id, query: 'filtrado', search_in: 'title', order_by: 'recent' }
 
@@ -569,12 +524,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       updater: user
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     assert_difference("Prompt.count", 1) do
       post prompts_path, params: {
@@ -632,12 +582,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       updater: author
     )
 
-    post login_path, params: {
-      session: {
-        email: viewer.email,
-        password: "123456"
-      }
-    }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -655,7 +600,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Private #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt privado secreto", description: "Descricao", content: "Conteudo privado", category: category, visibility: "private", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -669,7 +614,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Index Private #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     Prompt.create!(title: "Prompt privado fora do indice", description: "Descricao", content: "Conteudo privado", category: category, visibility: "private", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     get prompts_path
 
@@ -683,7 +628,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Update Protected #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt protegido update", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     patch prompt_path(prompt), params: {
       prompt: {
@@ -708,7 +653,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Destroy Private #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt destroy privado", description: "Descricao", content: "Conteudo", category: category, visibility: "private", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     assert_no_difference("Prompt.count") do
       delete prompt_path(prompt)
@@ -724,7 +669,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Destroy Mod #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt destroy moderador", description: "Descricao", content: "Conteudo", category: category, visibility: "private", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: moderator.email, password: "123456" } }
+    sign_in moderator
 
     assert_difference("Prompt.count", -1) do
       delete prompt_path(prompt)
@@ -784,12 +729,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
       content: "Comentario visivel no show"
     )
 
-    post login_path, params: {
-      session: {
-        email: viewer.email,
-        password: "123456"
-      }
-    }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -807,7 +747,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Show Format #{SecureRandom.hex(4)}", color: "#335577", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt formatado", description: "Descricao", content: "<p><strong>Trecho importante</strong></p><ul><li>item um</li><li>item dois</li></ul>", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -825,7 +765,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     prompt = Prompt.create!(title: "Prompt review", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
     Comment.create!(prompt: prompt, creator: commenter, updater: commenter, content: "<p><mark class=\"comment-highlight comment-highlight--green\">novo trecho</mark></p><p><mark class=\"comment-highlight comment-highlight--yellow\">linha alterada</mark></p><p><mark class=\"comment-highlight comment-highlight--red\">linha removida</mark></p>")
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -840,7 +780,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Show Editor #{SecureRandom.hex(4)}", color: "#557799", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt editavel", description: "Descricao", content: "<p>Conteudo base</p>", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: author.email, password: "123456" } }
+    sign_in author
 
     get prompt_path(prompt)
 
@@ -856,7 +796,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Comment Button #{SecureRandom.hex(4)}", color: "#557799", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt com comentar", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -872,7 +812,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     prompt = Prompt.create!(title: "Prompt bloqueado", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
     Comment.create!(prompt: prompt, creator: viewer, updater: viewer, content: "Sugestao existente")
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -886,7 +826,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Delete Prompt #{SecureRandom.hex(4)}", color: "#445566", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt removivel", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: author.email, password: "123456" } }
+    sign_in author
 
     get prompt_path(prompt)
 
@@ -901,7 +841,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Delete Prompt Admin #{SecureRandom.hex(4)}", color: "#405060", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt removivel por admin", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
 
     get prompt_path(prompt)
 
@@ -916,7 +856,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Delete Prompt Moderator #{SecureRandom.hex(4)}", color: "#506070", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt removivel por moderator", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: moderator.email, password: "123456" } }
+    sign_in moderator
 
     get prompt_path(prompt)
 
@@ -931,7 +871,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Copy Prompt #{SecureRandom.hex(4)}", color: "#607080", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt copyable", description: "Descricao", content: "Crie um plano com etapas e riscos.", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     get prompt_path(prompt)
 
@@ -944,7 +884,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Destroy Owner #{SecureRandom.hex(4)}", color: "#112233", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt destroy owner", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: author.email, password: "123456" } }
+    sign_in author
 
     assert_difference("Prompt.count", -1) do
       delete prompt_path(prompt)
@@ -960,7 +900,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Destroy Admin #{SecureRandom.hex(4)}", color: "#223344", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt destroy admin", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
 
     assert_difference("Prompt.count", -1) do
       delete prompt_path(prompt)
@@ -976,7 +916,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Destroy Moderator #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt destroy moderator", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: moderator.email, password: "123456" } }
+    sign_in moderator
 
     assert_difference("Prompt.count", -1) do
       delete prompt_path(prompt)
@@ -992,7 +932,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Destroy Protected #{SecureRandom.hex(4)}", color: "#556677", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt protegido", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: viewer.email, password: "123456" } }
+    sign_in viewer
 
     assert_no_difference("Prompt.count") do
       delete prompt_path(prompt)
@@ -1038,12 +978,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
     )
     prompt.prompt_teams.create!(team: team, creator: user)
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     patch prompt_path(prompt), params: {
       prompt: {

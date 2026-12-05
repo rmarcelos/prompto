@@ -36,12 +36,7 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
       updater: author
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     post prompt_favorite_path(prompt), params: { return_to: prompt_path(prompt) }, as: :json
 
@@ -86,12 +81,7 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
       updater: author
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     post prompt_favorite_path(prompt), params: { return_to: prompts_path }
 
@@ -106,7 +96,7 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Return #{SecureRandom.hex(4)}", color: "#212121", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt return seguro", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
 
     post prompt_favorite_path(prompt), params: { return_to: "//evil.example/path" }
 
@@ -120,7 +110,7 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Favorite Private #{SecureRandom.hex(4)}", color: "#212121", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt favorite privado", description: "Descricao", content: "Conteudo", category: category, visibility: "private", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
 
     assert_no_difference("Favorite.count") do
       post prompt_favorite_path(prompt), params: { return_to: prompt_path(prompt) }
@@ -157,12 +147,7 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
       updater: user
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     post prompt_favorite_path(prompt), params: { return_to: prompt_path(prompt) }
 
@@ -200,12 +185,7 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
 
     Favorite.create!(user: user, prompt: prompt)
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     delete prompt_favorite_path(prompt), params: { return_to: user_path(user, scope: "favorited") }
 
@@ -250,12 +230,7 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
 
     Favorite.create!(user: user, prompt: prompt)
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     delete prompt_favorite_path(prompt), params: { return_to: prompt_path(prompt) }, as: :json
 

@@ -8,7 +8,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
       Team.create!(name: "Equipe Unica #{index + 1}", creator: user, updater: user)
     end
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
     get teams_path
 
     assert_response :success
@@ -26,7 +26,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
       Team.create!(name: "Equipe Paginada #{index + 1}", creator: user, updater: user)
     end
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
     get teams_path
 
     assert_response :success
@@ -44,7 +44,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     team = Team.create!(name: "Equipe Modal", creator: admin, updater: admin)
     team.team_users.create!(user: admin, is_group_mod: true)
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
     get teams_path
 
     assert_response :success
@@ -57,7 +57,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
   test "create makes the creator a team moderator" do
     user = User.create!(email: "team-create@example.com", name: "Team Creator", role: "user", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
 
     assert_difference("Team.count", 1) do
       post teams_path, params: { team: { name: "Equipe Growth" } }
@@ -75,7 +75,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     team = Team.create!(name: "Equipe Antiga", creator: user, updater: user)
     team.team_users.create!(user: user, is_group_mod: true)
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
 
     patch team_path(team), params: { team: { name: "Equipe Nova" } }
 
@@ -88,7 +88,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     team = Team.create!(name: "Equipe Inline", creator: user, updater: user)
     team.team_users.create!(user: user, is_group_mod: true)
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
     get team_path(team)
 
     assert_response :success
@@ -105,7 +105,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     team = Team.create!(name: "Equipe Removivel", creator: user, updater: user)
     team.team_users.create!(user: user, is_group_mod: true)
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
 
     assert_difference("Team.count", -1) do
       delete team_path(team)

@@ -7,7 +7,7 @@ class TeamUsersControllerTest < ActionDispatch::IntegrationTest
     team = Team.create!(name: "Equipe Membros", creator: manager, updater: manager)
     team.team_users.create!(user: manager, is_group_mod: true)
 
-    post login_path, params: { session: { email: manager.email, password: "123456" } }
+    sign_in manager
 
     assert_difference("TeamUser.count", 1) do
       post team_team_users_path(team), params: { team_user: { user_id: member.id, is_group_mod: "1" } }
@@ -24,7 +24,7 @@ class TeamUsersControllerTest < ActionDispatch::IntegrationTest
     team.team_users.create!(user: manager, is_group_mod: true)
     team.team_users.create!(user: member, is_group_mod: false)
 
-    post login_path, params: { session: { email: manager.email, password: "123456" } }
+    sign_in manager
 
     patch team_team_user_path(team, member), params: { team_user: { user_id: member.id, is_group_mod: "1" } }
 
@@ -37,7 +37,7 @@ class TeamUsersControllerTest < ActionDispatch::IntegrationTest
     team = Team.create!(name: "Equipe Bloqueada", creator: manager, updater: manager)
     team.team_users.create!(user: manager, is_group_mod: true)
 
-    post login_path, params: { session: { email: manager.email, password: "123456" } }
+    sign_in manager
 
     assert_no_difference("TeamUser.count") do
       delete team_team_user_path(team, manager)
