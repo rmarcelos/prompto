@@ -129,13 +129,17 @@ class PromptsController < ApplicationController
         @available_tags.where(id: submitted_tag_ids).pluck(:id)
     end
 
+    # Equipes com que o prompt fica ao salvar (Prompts::TeamSync tira as outras): as marcadas entre as que
+    # quem salva pode escolher e, sem mudança, as já ligadas ao prompt que o modal não lista (ex.: uma de
+    # que o autor saiu). Sem isso, qualquer "Salvar" tirava essas equipes sem aviso (T1B).
     def selected_team_ids
         submitted_team_ids = Array(prompt_params[:team_ids]).filter_map do |team_id|
             normalized_team_id = team_id.to_s.strip
             normalized_team_id.presence
         end
 
-        @available_teams.where(id: submitted_team_ids).pluck(:id)
+        @available_teams.where(id: submitted_team_ids).pluck(:id) |
+            @prompt.prompt_teams.where.not(team_id: @available_teams.select(:id)).pluck(:team_id)
     end
 
     def save_prompt_with_teams

@@ -79,7 +79,7 @@ class PromptPolicyTest < PolicyTestCase
 
   # S9 (T16): num prompt anônimo, só o próprio autor vê quem o escreveu. Admin e moderador veem como
   # qualquer pessoa.
-  test "ver o autor de um prompt" do
+  test "S9: ver o autor de um prompt" do
     anonymous_prompt = create_prompt(actor(:autor)).tap { |prompt| prompt.update!(is_anonymous: true) }
 
     assert_permissions %i[see_author?],

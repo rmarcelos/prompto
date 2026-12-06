@@ -10,10 +10,15 @@ class User < ApplicationRecord
   AVATAR_CONTENT_TYPES = [ "image/png", "image/jpeg" ].freeze
   AVATAR_MAX_SIZE = 200.kilobytes
 
-  # Conta que recebe a autoria do conteúdo de contas excluídas (Users::Deletion). Os seeds a criam.
+  # Conta que recebe a autoria do conteúdo de contas excluídas (Users::Deletion). Os seeds a criam por
+  # User.system_user. O e-mail é reservado (system_email_reserved).
   SYSTEM_EMAIL = "system@app.local".freeze
 
   attr_accessor :avatar_upload
+
+  # Ligado só por User.system_user, ao criar a conta system: é o único caminho que grava o SYSTEM_EMAIL.
+  # Não entra em nenhum permit.
+  attr_accessor :creating_system_account
 
   # S13: no próprio perfil, trocar o e-mail ou a senha pede a senha atual (o equivalente ao
   # update_with_password do Devise, mas mudar só o nome não pede). O controller liga a conferência
@@ -44,6 +49,7 @@ class User < ApplicationRecord
 
   validate :validate_avatar_upload
   validate :current_password_confirms_credentials_change, if: :current_password_required
+  validate :system_email_reserved, if: :will_save_change_to_email?
 
   before_validation :normalize_email
 
@@ -57,6 +63,7 @@ class User < ApplicationRecord
   # barra a segunda gravação e o create_or_find_by! devolve a conta gravada pela outra.
   def self.system_user
     find_by(email: SYSTEM_EMAIL) || create_or_find_by!(email: SYSTEM_EMAIL) do |user|
+      user.creating_system_account = true
       user.name = "System"
       user.role = "user"
       user.password = SecureRandom.base58(24)
@@ -113,6 +120,16 @@ class User < ApplicationRecord
     return if Devise::Encryptor.compare(self.class, encrypted_password_in_database, current_password)
 
     errors.add(:current_password, current_password.blank? ? :blank : :invalid)
+  end
+
+  # T1B: o system é achado pelo e-mail. Sem a conta no banco (sem seed), quem fosse cadastrado ou trocasse
+  # o próprio e-mail para o SYSTEM_EMAIL viraria o system e herdaria o conteúdo das próximas exclusões.
+  # Compara sem caixa e sem espaços. O erro é o de e-mail em uso, o mesmo de quando a conta já existe
+  # (e só uma vez: a unicidade do Devise roda antes).
+  def system_email_reserved
+    return if creating_system_account || email.to_s.strip.downcase != SYSTEM_EMAIL
+
+    errors.add(:email, :taken) unless errors.of_kind?(:email, :taken)
   end
 
   def validate_avatar_upload

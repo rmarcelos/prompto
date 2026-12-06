@@ -19,7 +19,7 @@
       <div class="app-confirmation-modal-panel">
         <p class="app-confirmation-modal-content mb-3"><%= description %></p>
         <%= form.label :password, password_label, class: 'form-label fw-semibold' %>
-        <%= form.password_field :password, required: true, class: 'form-control' %>
+        <%= form.password_field :password, required: true, autocomplete: 'current-password', class: 'form-control' %>
       </div>
     <% else %>
       <p class="app-confirmation-modal-content"><%= description %></p>

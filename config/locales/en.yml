@@ -392,6 +392,7 @@ en:
           success: "User linked to team successfully."
         update:
           success: "Member profile updated successfully."
+          creator_forbidden: "The team creator is always a moderator: their profile cannot be changed."
         destroy:
           success: "User removed from team successfully."
           creator_forbidden: "The team creator cannot be removed."

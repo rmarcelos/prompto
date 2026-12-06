@@ -117,7 +117,7 @@ class UsersPasswordTest < ActionDispatch::IntegrationTest
     assert_password_input form, "user[current_password]", "current-password"
   end
 
-  test "S5: o campo Senha atual só aparece no próprio perfil" do
+  test "S13/S5: o campo Senha atual só aparece no próprio perfil" do
     admin = create_user("admin", "admin")
     target = create_user("user", "alvo")
     sign_in admin
@@ -149,8 +149,22 @@ class UsersPasswordTest < ActionDispatch::IntegrationTest
       assert_includes response.body, ERB::Util.html_escape(message)
     end
     assert_no_match(/Depura|Debug/i, response.body)
-    assert_not_includes response.body, "[&quot;" # Array#inspect escapado (errors[:password].inspect)
-    assert_not_includes response.body, "[]"
+    # O bloco removido rotulava e mostrava errors[:password].inspect e errors[:password_confirmation].inspect.
+    assert_no_match(/Erros de (confirmação de )?senha/i, response.body)
+    assert_not_includes response.body, "[&quot;" # Array#inspect escapado
+  end
+
+  test "S5: a senha do modal de exclusão de usuário usa autocomplete current-password" do
+    admin = create_user("admin", "admin")
+    target = create_user("user", "alvo")
+    sign_in admin
+
+    get users_path
+
+    assert_response :success
+    form = Nokogiri::HTML5(response.body).at_css("form[action='#{user_path(target)}']")
+    assert form, "formulário de exclusão não encontrado"
+    assert_password_input form, "password", "current-password"
   end
 
   test "S13: o erro da senha atual aparece na edição do perfil" do

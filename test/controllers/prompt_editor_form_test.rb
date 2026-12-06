@@ -37,24 +37,37 @@ class PromptEditorFormTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "S4: autor remove equipe pelo modal; gestor que não é autor remove pelo bloco fora do formulário" do
+  test "S4: autor remove equipe pelo modal; gestor e admin que não são autores removem pelo bloco fora do formulário" do
     remove_team_form = "form[action='#{prompt_prompt_team_path(@prompt, @unchecked_team)}']"
+    admin = User.create!(email: "s4-admin-#{SecureRandom.hex(4)}@example.com", name: "S4 Admin", role: "admin",
+                         password: "123456", password_confirmation: "123456")
 
     sign_in @author
     get prompt_path(@prompt)
 
     assert_response :success
     assert_select remove_team_form, count: 0
-    assert_select "button.prompt-team-shares-edit", text: I18n.t("prompts.editor.team_modal.title")
-    assert_includes response.body, '@click="openTeamModal"'
+    # O botão abre o modal pelo Vue: precisa estar dentro da raiz do app e ligado ao openTeamModal.
+    edit_teams_button = Nokogiri::HTML5(response.body).css("#prompt-form-app button.prompt-team-shares-edit")
+    assert_equal 1, edit_teams_button.size
+    assert_equal I18n.t("prompts.editor.team_modal.title"), edit_teams_button.first.text.strip
+    assert_equal "openTeamModal", edit_teams_button.first["@click"]
 
     sign_out @author
-    sign_in @team_manager
-    get prompt_path(@prompt)
 
-    assert_response :success
-    assert_select remove_team_form, count: 1
-    assert_select "form[ref='promptForm'] #{remove_team_form}", count: 0
+    # O gestor da equipe e o admin (Team#manage? aceita admin) não editam o prompt: removem a equipe pelo
+    # formulário próprio, fora do formulário do prompt, e não veem o botão do modal do autor.
+    [ @team_manager, admin ].each do |user|
+      sign_in user
+      get prompt_path(@prompt)
+
+      assert_response :success
+      assert_select "button.prompt-team-shares-edit", { count: 0 }, "#{user.name} não deveria ver o botão do autor"
+      assert_select remove_team_form, { count: 1 }, "#{user.name} deveria ver a remoção da equipe"
+      assert_select "form[ref='promptForm'] #{remove_team_form}", count: 0
+
+      sign_out user
+    end
   end
 
   test "S4: salvar prompt de equipe com 2 equipes grava as alterações" do

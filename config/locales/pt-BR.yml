@@ -407,6 +407,7 @@ pt-BR:
           success: "Usuário vinculado ao time com sucesso."
         update:
           success: "Perfil do membro atualizado com sucesso."
+          creator_forbidden: "O criador do time é sempre moderador: o perfil dele não pode ser alterado."
         destroy:
           success: "Usuário removido do time com sucesso."
           creator_forbidden: "O criador do time não pode ser removido."

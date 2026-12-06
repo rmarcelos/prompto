@@ -22,7 +22,8 @@ class Users::TeamMembershipSync
     existing_membership = user.team_users.find_by(team_id: team.id)
     requested_membership = memberships.fetch(team.id.to_s, {})
     selected = ActiveModel::Type::Boolean.new.cast(requested_membership["selected"])
-    is_group_mod = ActiveModel::Type::Boolean.new.cast(requested_membership["is_group_mod"])
+    # Sem o campo, membro: false, nunca nulo.
+    is_group_mod = ActiveModel::Type::Boolean.new.cast(requested_membership["is_group_mod"]) == true
 
     if team.creator_id == user.id
       membership = existing_membership || user.team_users.build(team: team)

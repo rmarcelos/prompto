@@ -46,7 +46,7 @@
                 <div class="profile-identity">
                     <h1 class="h2 fw-bold mb-1"><%= profile_user.name %></h1>
                     <%# Sem "@handle": tirado do e-mail, ele expõe o e-mail corporativo (D6). %>
-                    <p class="profile-handle mb-0">
+                    <p class="profile-member-since mb-0">
                         <%= t('users.profile_card.member_since', date: l(profile_user.created_at, format: "%b/%Y")) %>
                     </p>
                 </div>

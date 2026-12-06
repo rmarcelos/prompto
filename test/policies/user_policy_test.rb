@@ -84,7 +84,7 @@ class UserPolicyTest < PolicyTestCase
 
   # S9 (T16): os prompts anônimos de alguém só aparecem no perfil dele para ele mesmo. O admin vê o perfil
   # como qualquer pessoa.
-  test "view_anonymous_prompts?: só o dono do perfil" do
+  test "S9: view_anonymous_prompts?: só o dono do perfil" do
     assert_permissions %i[view_anonymous_prompts?],
       visitante:      [ false ],
       comum:          [ false ],

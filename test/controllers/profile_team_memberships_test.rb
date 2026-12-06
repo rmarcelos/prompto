@@ -109,6 +109,19 @@ class ProfileTeamMembershipsTest < ActionDispatch::IntegrationTest
     assert_equal true, membership(@user, @other_team).is_group_mod
   end
 
+  # T1B: o formulário do admin sempre manda o cargo; sem ele, o vínculo é de membro, e não nulo.
+  test "T1B: admin sem o campo de cargo grava membro (false, não nulo)" do
+    admin = create_user("admin-#{SecureRandom.hex(4)}", "Admin", "admin")
+    @other_team.team_users.create!(user: @user, is_group_mod: true)
+    sign_in admin
+
+    patch team_memberships_user_path(@user), params: memberships(@team => { selected: "1" }, @other_team => { selected: "1" })
+
+    assert_redirected_to edit_user_path(@user)
+    assert_equal false, membership(@user, @team).is_group_mod
+    assert_equal false, membership(@user, @other_team).is_group_mod
+  end
+
   private
 
   def create_user(handle, name, role)

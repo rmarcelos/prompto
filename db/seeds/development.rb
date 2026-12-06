@@ -4,7 +4,8 @@ password = "prompto-dev-123"
 
 # O system só recebe a autoria de prompts e comentários de contas excluídas:
 # papel user, senha aleatória que ninguém conhece e nenhuma equipe.
-system_user = User.find_or_initialize_by(email: "system@app.local")
+# Só o User.system_user grava o e-mail dele (User::SYSTEM_EMAIL é reservado).
+system_user = User.system_user
 system_user.update!(name: "System", role: "user", password: SecureRandom.base58(24))
 system_user.team_users.destroy_all
 
