@@ -65,6 +65,8 @@ Na subida, o serviço `web`:
 
 Depois de mudar o `Gemfile.lock`, rode `docker compose run --rm web bundle install` (ou um `docker compose up`) antes de outros `docker compose run`; senão eles param com "Could not find gem".
 
+A versão do Ruby fica em quatro lugares, que mudam juntos: `.ruby-version`, a linha `ruby` do `Gemfile`, o `ARG RUBY_VERSION` do `Dockerfile` e o `RUBY VERSION` do `Gemfile.lock`. O lock só muda com `bundle update --ruby`, porque o Bundler 2.4.10 não atualiza o `RUBY VERSION` de nenhum outro jeito. Para trocar a versão, edite os três primeiros, rode `docker compose build web` e depois `docker compose run --rm web bundle update --ruby`. Sempre que a versão mudar (por você ou num pull), rode `docker compose build web` antes de qualquer `docker compose run` e antes de um `docker compose up` sem `--build`: com a imagem antiga, eles param com "Your Ruby version is ..., but your Gemfile specified ...". Numa troca de patch dentro da mesma série (3.4.x → 3.4.y), as gems do volume `bundle_cache` continuam valendo e não precisam ser reinstaladas.
+
 Quando os dois bancos já têm schema, o `db:prepare` só roda as migrações. Para refazer os dados de exemplo:
 
 ```sh
