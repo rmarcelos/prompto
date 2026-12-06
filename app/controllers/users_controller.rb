@@ -75,7 +75,8 @@ class UsersController < ApplicationController
       Users::TeamMembershipSync.new(
         user: @user,
         teams: @available_teams,
-        memberships: permitted_team_membership_params
+        memberships: permitted_team_membership_params,
+        assign_roles: policy(@user).change_team_role?
       ).call
     end
 

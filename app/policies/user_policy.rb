@@ -6,6 +6,10 @@ class UserPolicy < ApplicationPolicy
   def update? = admin? || owner?
   def team_memberships? = update?
 
+  # S3 (D2): pelo perfil, o dono só entra e sai das equipes como membro. O cargo (moderador) é dado na
+  # página da equipe, por quem a gerencia; pelo perfil, só o admin escolhe.
+  def change_team_role? = admin?
+
   # Excluir: só admin, nunca a si mesmo, o usuário system (dono do conteúdo de contas excluídas)
   # ou o último admin.
   def destroy? = admin? && !owner? && !record.system_user? && !last_admin?

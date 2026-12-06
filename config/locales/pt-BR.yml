@@ -294,6 +294,7 @@ pt-BR:
       team_modal:
         title: "Times do usuário"
         subtitle: "Escolha os times dos quais este usuário participa e o perfil dele em cada um."
+        member_subtitle: "Marque os times dos quais você participa. Você entra como membro; o perfil de moderador é dado na página do time, por quem o gerencia."
         empty_state: "Nenhum time cadastrado ainda."
         team_column: "Time"
         selected_column: "Vinculado"

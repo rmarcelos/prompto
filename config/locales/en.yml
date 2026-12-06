@@ -436,6 +436,7 @@ en:
       team_modal:
         title: "User teams"
         subtitle: "Choose which teams this user belongs to and define the profile inside each one."
+        member_subtitle: "Check the teams you belong to. You join as a member; the moderator profile is granted on the team page by whoever manages it."
         empty_state: "There are no teams yet."
         team_column: "Team"
         selected_column: "Linked"
