@@ -38,9 +38,9 @@ class UsersController < ApplicationController
   end
 
   def new
-    # Para que a verificação em new.html.erb '@article.errors.any?' não quebre
+    # Para que a verificação de erros do formulário (shared/_form_errors, 'record.errors.any?') não quebre
     # na primeira vez que a página é carregada, precisamos instanciar um objeto
-    # vazio na ação new no controller article:
+    # vazio na ação new no controller:
 
     @user = User.new
   end
@@ -54,7 +54,8 @@ class UsersController < ApplicationController
       # Automaticamente o rails manda o id do usuário criado pro show
       redirect_to @user
     else
-      render :new
+      # 422: com 200 o Turbo descarta a resposta e o erro não aparece (B1).
+      render :new, status: :unprocessable_entity
     end
   end
 

@@ -1,13 +1,4 @@
-<% if @team.errors.any? %>
-  <div class="alert alert-danger">
-    <strong><%= t('teams.form.error_summary', count: @team.errors.count) %></strong>
-    <ul class="mb-0 mt-2">
-      <% @team.errors.full_messages.each do |message| %>
-        <li><%= message %></li>
-      <% end %>
-    </ul>
-  </div>
-<% end %>
+<%= render "shared/form_errors", record: @team %>
 
 <% form_html_class = local_assigns[:form_html_class] %>
 <% input_class = local_assigns[:input_class].presence || 'form-control' %>

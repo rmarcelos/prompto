@@ -202,6 +202,8 @@ pt-BR:
     new:
       title: "Criar um novo usuário"
       submit: "Criar usuário"
+    form:
+      password_hint: "Mínimo de %{minimum} caracteres."
     index:
       title: "Usuários"
       search_placeholder: "Buscar usuário"
@@ -370,9 +372,6 @@ pt-BR:
     form:
       submit_create: "Criar time"
       submit_update: "Salvar time"
-      error_summary:
-        one: "1 erro impediu o salvamento do time:"
-        other: "%{count} erros impediram o salvamento do time:"
     show:
       creator: "Criado por"
       prompts_count: "Prompts compartilhados"
@@ -680,6 +679,10 @@ pt-BR:
       destroy:
         success: "Voto removido."
   shared:
+    form_errors:
+      summary:
+        one: "1 erro impediu o salvamento:"
+        other: "%{count} erros impediram o salvamento:"
     messages:
       dismiss: "Fechar mensagem"
     pagination:

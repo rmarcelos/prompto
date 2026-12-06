@@ -42,7 +42,7 @@
             <% end %>
         </div>
 
-        <%= render "validation_messages" %>
+        <%= render "shared/form_errors", record: @prompt %>
         <div class="card main-card p-4 mb-4">
             <%= form_with(model: @prompt, data: { turbo: false }, html: { "@submit" => "handleFormSubmit", "ref" => "promptForm" }) do |form| %>
                 <div class="page-toolbar">
