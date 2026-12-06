@@ -992,7 +992,7 @@
 					replaceCommentsSection(payload.comments_section_html);
 					renderTransientAlert(payload.message, payload.message_type);
 				} catch (error) {
-					renderTransientAlert('Não foi possível enviar o comentário.', 'error');
+					renderTransientAlert("<%= j t('prompts.comments_section.submit_error') %>", 'error');
 				} finally {
 					form.dataset.commentRequestInFlight = 'false';
 					if (submitButton) {
@@ -1043,7 +1043,7 @@
 					replaceCommentsSection(payload.comments_section_html);
 					renderTransientAlert(payload.message, payload.message_type);
 				} catch (error) {
-					renderTransientAlert('Não foi possível registrar o voto.', 'error');
+					renderTransientAlert("<%= j t('prompts.comment.vote_error') %>", 'error');
 				} finally {
 					form.dataset.voteRequestInFlight = 'false';
 					if (submitButton) {

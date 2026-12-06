@@ -61,7 +61,7 @@ end %>
                             </div>
                         </div>
 
-                        <button type="button" class="tag-scroll-button circular-chevron-control" data-tag-scroll-next aria-label="Mostrar próxima tag">
+                        <button type="button" class="tag-scroll-button circular-chevron-control" data-tag-scroll-next aria-label="<%= t('prompts.card.next_tag') %>">
                             <%= render "shared/circular_chevron_icon", modifier_class: "circular-chevron-control__svg--right" %>
                         </button>
                     </div>
@@ -80,7 +80,7 @@ end %>
         <div class="side-icons">
             <button type="button"
                 class="info-prompt-btn"
-                aria-label="Descrição do prompt <%= prompt.title %>"
+                aria-label="<%= t('prompts.card.description_aria', title: prompt.title) %>"
                 data-info-text="<%= j prompt.description.to_s %>">
                 <i class="bi bi-info-circle"></i>
             </button>
@@ -89,16 +89,16 @@ end %>
             <button type="button"
                 class="expand-prompt-btn circular-chevron-control"
                 data-expand-prompt
-                data-collapsed-label="Expandir conteúdo do prompt <%= prompt.title %>"
-                data-expanded-label="Recolher conteúdo do prompt <%= prompt.title %>"
-                aria-label="Expandir conteúdo do prompt <%= prompt.title %>"
+                data-collapsed-label="<%= t('prompts.card.expand_aria', title: prompt.title) %>"
+                data-expanded-label="<%= t('prompts.card.collapse_aria', title: prompt.title) %>"
+                aria-label="<%= t('prompts.card.expand_aria', title: prompt.title) %>"
                 aria-expanded="false">
                 <%= render "shared/circular_chevron_icon", modifier_class: "circular-chevron-control__svg--down" %>
             </button>
         </div>
 
         <div class="card-footer-custom d-flex justify-content-between align-items-center">
-            <span class="footer-edited">ultima edição há <%= time_ago_in_words(prompt.updated_at) %></span>
+            <span class="footer-edited"><%= t('prompts.card.footer.last_edited', time: time_ago_in_words(prompt.updated_at)) %></span>
             <span class="footer-created"><%= safe_join([t('prompts.card.footer.created_by_label'), ': ', author_reference]) %></span>
         </div>
     </article>

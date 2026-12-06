@@ -1,680 +1,700 @@
+---
 pt-BR:
   activerecord:
+    attributes:
+      category:
+        creator: Criado por
+        name: Nome
+        updater: Atualizado por
+      comment:
+        content: Comentário
+        creator: Autor
+        creator_id: Autor
+        updater: Atualizado por
+      comment_vote:
+        user_id: Usuário
+        value: Voto
+      favorite:
+        user_id: Usuário
+      prompt:
+        category: Categoria
+        category_id: Categoria
+        content: Conteúdo do prompt
+        creator: Autor
+        description: Descrição
+        is_anonymous: Publicação anônima
+        pinned_comment: Comentário fixado
+        tag_ids: Tags
+        tags: Tags
+        team_ids: Equipes
+        teams: Equipes
+        title: Título
+        updater: Atualizado por
+        visibility: Visibilidade
+      prompt_team:
+        team_id: Equipe
+      tag:
+        creator: Criado por
+        name: Nome
+        updater: Atualizado por
+      team:
+        creator: Criado por
+        name: Nome
+        updater: Atualizado por
+      team_user:
+        is_group_mod: Perfil no time
+        user_id: Usuário
+      user:
+        avatar_upload: Foto de perfil
+        current_password: Senha atual
+        email: Email
+        name: Nome
+        password: Senha
+        password_confirmation: Confirmação de senha
+        role: Tipo de acesso
+      user/role:
+        admin: Administrador
+        moderator: Moderador
+        user: Usuário
     errors:
       messages:
-        record_invalid: "A validação falhou: %{errors}"
+        record_invalid: 'A validação falhou: %{errors}'
+        restrict_dependent_destroy:
+          has_many: Não é possível excluir o registro pois existem %{record} dependentes
+          has_one: Não é possível excluir o registro pois existe um %{record} dependente
+      models:
+        comment:
+          attributes:
+            creator_id:
+              taken: já deixou um comentário neste prompt
+        comment_vote:
+          attributes:
+            base:
+              author_cannot_like_own_comment: O autor não pode votar no próprio comentário
+            user_id:
+              taken: já votou neste comentário
+        favorite:
+          attributes:
+            user_id:
+              taken: já favoritou este prompt
+        prompt:
+          attributes:
+            category:
+              required: é obrigatória
+            tags:
+              too_many_associations: permitem no máximo %{count} associações
+            teams:
+              team_visibility_required: devem incluir ao menos uma equipe quando a visibilidade for equipe
+        prompt_team:
+          attributes:
+            team_id:
+              taken: já tem acesso a este prompt
+        team_user:
+          attributes:
+            user_id:
+              taken: já faz parte deste time
+        user:
+          attributes:
+            avatar_upload:
+              file_too_large: deve ter no máximo %{size}
+              invalid_content_type: deve ser um arquivo PNG ou JPG
+              storage_error: não pôde ser armazenado agora
+            current_password:
+              blank: é obrigatória para trocar o e-mail ou a senha
+              invalid: está incorreta
+            password:
+              too_short:
+                one: 'é muito curta (mínimo: %{count} caractere)'
+                other: 'é muito curta (mínimo: %{count} caracteres)'
+            password_confirmation:
+              confirmation: não confere com a senha
+    models:
+      category: Categoria
+      comment: Comentário
+      comment_vote: Curtida de comentário
+      prompt: Prompt
+      tag: Tag
+      team: Time
+      user: Usuário
+  comment_votes:
+    flashes:
+      create:
+        success: Voto registrado.
+      destroy:
+        success: Voto removido.
+  comments:
+    flashes:
+      create:
+        success: Comentário criado com sucesso.
+  common:
+    actions: Ação
+    back: Voltar
+    cancel: Cancelar
+    delete: Deletar
+    edit: Editar
+    show: Mostrar
   date:
     abbr_month_names:
-      -
-      - jan
-      - fev
-      - mar
-      - abr
-      - mai
-      - jun
-      - jul
-      - ago
-      - set
-      - out
-      - nov
-      - dez
+    -
+    - jan
+    - fev
+    - mar
+    - abr
+    - mai
+    - jun
+    - jul
+    - ago
+    - set
+    - out
+    - nov
+    - dez
     formats:
       short: "%d/%m/%Y"
   datetime:
     distance_in_words:
-      half_a_minute: "meio minuto"
-      less_than_x_seconds:
-        one: "menos de 1 segundo"
-        other: "menos de %{count} segundos"
-      x_seconds:
-        one: "1 segundo"
-        other: "%{count} segundos"
-      less_than_x_minutes:
-        one: "menos de um minuto"
-        other: "menos de %{count} minutos"
-      x_minutes:
-        one: "1 minuto"
-        other: "%{count} minutos"
       about_x_hours:
-        one: "cerca de 1 hora"
-        other: "cerca de %{count} horas"
-      x_days:
-        one: "1 dia"
-        other: "%{count} dias"
+        one: cerca de 1 hora
+        other: cerca de %{count} horas
       about_x_months:
-        one: "cerca de 1 mês"
-        other: "cerca de %{count} meses"
-      x_months:
-        one: "1 mês"
-        other: "%{count} meses"
+        one: cerca de 1 mês
+        other: cerca de %{count} meses
       about_x_years:
-        one: "cerca de 1 ano"
-        other: "cerca de %{count} anos"
-      over_x_years:
-        one: "mais de 1 ano"
-        other: "mais de %{count} anos"
+        one: cerca de 1 ano
+        other: cerca de %{count} anos
       almost_x_years:
-        one: "quase 1 ano"
-        other: "quase %{count} anos"
-  time:
-    formats:
-      short: "%d/%m/%Y %H:%M"
-  common:
-    back: "Voltar"
-    show: "Mostrar"
-    edit: "Editar"
-    delete: "Deletar"
-    actions: "Ação"
-    cancel: "Cancelar"
-  flashes:
-    require_user: "Você deve estar logado para executar esta ação."
-    record_not_found: "Registro não encontrado."
-    forbidden: "Você não tem permissão para fazer isso."
+        one: quase 1 ano
+        other: quase %{count} anos
+      half_a_minute: meio minuto
+      less_than_x_minutes:
+        one: menos de um minuto
+        other: menos de %{count} minutos
+      less_than_x_seconds:
+        one: menos de 1 segundo
+        other: menos de %{count} segundos
+      over_x_years:
+        one: mais de 1 ano
+        other: mais de %{count} anos
+      x_days:
+        one: 1 dia
+        other: "%{count} dias"
+      x_minutes:
+        one: 1 minuto
+        other: "%{count} minutos"
+      x_months:
+        one: 1 mês
+        other: "%{count} meses"
+      x_seconds:
+        one: 1 segundo
+        other: "%{count} segundos"
   devise:
     failure:
-      already_authenticated: "Você já está logado."
-      invalid: "Email ou senha inválidos."
-      unauthenticated: "Você deve estar logado para executar esta ação."
-      not_found_in_database: "Email ou senha inválidos."
+      already_authenticated: Você já está logado.
+      inactive: Sua conta ainda não foi ativada.
+      invalid: Email ou senha inválidos.
+      not_found_in_database: Email ou senha inválidos.
+      timeout: Sua sessão expirou. Entre novamente para continuar.
+      unauthenticated: Você deve estar logado para executar esta ação.
     sessions:
-      signed_in: "Login realizado com sucesso."
-      signed_out: "Saindo..."
-      already_signed_out: "Você já saiu."
-  layouts:
-    header:
-      navigation_aria: "Navegação principal"
-      prompts: "Prompts"
-      users: "Usuários"
-      teams: "Times"
-      help: "Ajuda"
-      login: "Entrar"
-    user_menu:
-      toggle: "Abrir menu do usuário"
-      my_menu: "Meu menu"
-      edit_profile: "Alterar dados"
-      teams: "Times"
-      logout: "Sair"
-  help:
-    show:
-      title: "Ajuda"
-  sessions:
-    new:
-      email_label: "Email"
-      password_label: "Senha"
-      submit: "Entrar"
-    flashes:
-      create:
-        success: "Login realizado com sucesso."
-        invalid_credentials: "Credenciais não encontradas."
-      destroy:
-        success: "Saindo..."
-  users:
-    resource_name: "usuário"
-    resource_name_with_id: "usuário #%{id}"
-    resource_name_with_name: "o usuário %{name}"
-    new:
-      title: "Criar um novo usuário"
-      submit: "Criar usuário"
-    form:
-      password_hint: "Mínimo de %{minimum} caracteres."
-    index:
-      title: "Usuários"
-      search_placeholder: "Buscar usuário"
-      role_header: "Tipo de acesso"
-      new_button: "Cadastrar usuário"
-      delete_description: "Tem certeza de que deseja excluir %{resource_name}? Os prompts privados, os comentários, os favoritos, os votos, os usos e as participações em equipe dessa pessoa serão apagados. Os prompts públicos e de equipe, as equipes, as categorias e as etiquetas dela continuam, com o usuário System como autor."
-    show:
-      title: "Exibindo detalhes do usuário"
-      profile_title: "Perfil de %{name} - Prompto"
-      personal_collection: "Coleção Pessoal de %{name}"
-      back: "Retornar à lista de usuários"
-      count_badge:
-        prompt:
-          one: "prompt"
-          other: "prompts"
-        comment:
-          one: "comentário"
-          other: "comentários"
-      comments_section:
-        reference:
-          in: "Em"
-          created_by: "criado por"
-        time_ago: "há %{time}"
-      empty_state:
-        title: "Nenhum prompt encontrado"
-        message:
-          self: "Você ainda não criou nenhum prompt."
-          user: "%{name} ainda não publicou prompts."
-      avatar:
-        alt: "Avatar de %{name}"
-        preview_alt: "Prévia do avatar"
-        submit: "Salvar foto"
-        hint: "Envie um arquivo PNG ou JPG de até 200 KB."
-      filters:
-        search:
-          placeholder: "Digite sua busca..."
-          submit: "Buscar"
-          reset: "Limpar"
-          options:
-            all: "Buscar em tudo"
-            title: "Apenas no título"
-            tags: "Apenas nas tags"
-            content: "No conteúdo"
-        categories:
-          label: "Filtrar categoria:"
-          all: "Todas"
-        scopes:
-          created:
-            self: "Criados por mim"
-            user: "Criados por %{name}"
-          favorited:
-            self: "Favoritados"
-            user: "Favoritados por %{name}"
-          commented:
-            self: "Meus comentários"
-            user: "Comentários de %{name}"
-      prompt_sections:
-        created:
-          title: "Coleção de %{name}"
-        favorited:
-          title: "Prompts Favoritados"
-          heading:
-            self: "Coleção favoritada por mim"
-            user: "Coleção favoritada por %{name}"
-          empty_title: "Nenhum prompt favoritado"
-          empty_message:
-            self: "Você ainda não favoritou prompts."
-            user: "%{name} ainda não favoritou prompts."
-        commented:
-          title: "Prompts Comentados"
-          heading:
-            self: "Coleção comentada por mim"
-            user: "Coleção comentada por %{name}"
-          empty_title: "Nenhum prompt comentado"
-          empty_message:
-            self: "Você ainda não comentou em prompts."
-            user: "%{name} ainda não comentou em prompts."
-    edit:
-      title: "Editar usuário"
-      eyebrow: "Perfil"
-      heading: "Atualize seus dados"
-      description: "Mantenha suas informações de conta e segurança alinhadas com o restante do seu perfil."
-      member_since: "Membro desde %{date}"
-      error_summary: "Não foi possível salvar as alterações:"
-      role_hint: "Somente administradores podem alterar o tipo de acesso."
-      password_hint: "Preencha apenas se quiser alterar a senha atual."
-      current_password_hint: "Obrigatória para trocar o e-mail ou a senha."
-      cancel: "Voltar ao perfil"
-      profile_button: "Perfil"
-      team_button: "Times"
-      submit: "Atualizar dados do usuário"
-      team_modal:
-        title: "Times do usuário"
-        subtitle: "Escolha os times dos quais este usuário participa e o perfil dele em cada um."
-        member_subtitle: "Marque os times dos quais você participa. Você entra como membro; o perfil de moderador é dado na página do time, por quem o gerencia."
-        empty_state: "Nenhum time cadastrado ainda."
-        team_column: "Time"
-        selected_column: "Vinculado"
-        role_column: "Perfil no time"
-        creator_badge: "Criador do time"
-        close_aria: "Fechar modal de times"
-        save: "Salvar times"
-        create_team: "Criar time"
-      sections:
-        account: "Dados da conta"
-        security: "Segurança"
-      stats:
-        prompts: "Prompts criados"
-        favorites: "Favoritos recebidos"
-        uses: "Usos totais"
-      roles:
-        admin: "Administrador"
-        moderator: "Moderador"
-        user: "Usuário"
-    profile_card:
-      member_since: "Membro desde %{date}"
-      stats:
-        prompts: "Prompts criados"
-        favorites: "Favoritos recebidos"
-        uses: "Usos totais"
-    flashes:
-      create:
-        success: "Usuário criado com sucesso."
-        forbidden: "Somente administradores podem cadastrar usuários."
-      update:
-        success: "Usuário atualizado com sucesso."
-        forbidden: "Você não tem permissão para alterar este perfil."
-      team_memberships:
-        success: "Times do usuário atualizados com sucesso."
-      avatar:
-        success: "Foto de perfil atualizada com sucesso."
-        destroy_success: "Foto de perfil removida com sucesso."
-        missing_file: "Selecione um arquivo PNG ou JPG para enviar limitado a 200kb."
-      destroy:
-        password_required: "Senha obrigatória para excluir o usuário."
-        invalid_password: "Senha incorreta. Usuário não excluído."
-        success: "Usuário excluído com sucesso."
-        forbidden: "Você não tem permissão para excluir este usuário."
+      already_signed_out: Você já saiu.
+      signed_in: Login realizado com sucesso.
+      signed_out: Saindo...
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      accepted: deve ser aceito
+      blank: não pode ficar em branco
+      confirmation: não é igual a %{attribute}
+      empty: não pode ficar vazio
+      equal_to: deve ser igual a %{count}
+      even: deve ser par
+      exclusion: não está disponível
+      greater_than: deve ser maior que %{count}
+      greater_than_or_equal_to: deve ser maior ou igual a %{count}
+      in: deve estar em %{count}
+      inclusion: não está incluído na lista
+      invalid: não é válido
+      less_than: deve ser menor que %{count}
+      less_than_or_equal_to: deve ser menor ou igual a %{count}
+      model_invalid: 'A validação falhou: %{errors}'
+      not_a_number: não é um número
+      not_an_integer: não é um número inteiro
+      odd: deve ser ímpar
+      other_than: deve ser diferente de %{count}
+      password_too_long: é muito longa
+      present: deve ficar em branco
+      required: é obrigatório(a)
+      taken: já está em uso
+      too_long:
+        one: 'é muito longo (máximo: %{count} caractere)'
+        other: 'é muito longo (máximo: %{count} caracteres)'
+      too_short:
+        one: 'é muito curto (mínimo: %{count} caractere)'
+        other: 'é muito curto (mínimo: %{count} caracteres)'
+      wrong_length:
+        one: não possui o tamanho esperado (%{count} caractere)
+        other: não possui o tamanho esperado (%{count} caracteres)
   favorites:
     actions:
-      add: "Favoritar prompt"
-      remove: "Remover favorito"
+      add: Favoritar prompt
+      remove: Remover favorito
     flashes:
       create:
-        success: "Prompt favoritado com sucesso."
-        forbidden: "Você não pode favoritar o próprio prompt."
+        forbidden: Você não pode favoritar o próprio prompt.
+        success: Prompt favoritado com sucesso.
       destroy:
-        success: "Favorito removido com sucesso."
-        not_found: "Favorito não encontrado."
-  teams:
-    resource_name: "time"
-    resource_name_with_id: "time #%{id}"
-    resource_name_with_name: "o time %{name}"
-    index:
-      title: "Times"
-      new_button: "Criar time"
-      members_count: "Membros"
-      prompts_count: "Prompts vinculados"
-      empty_title: "Nenhum time cadastrado"
-      empty_message: "Crie um time para organizar usuários e prompts compartilhados."
-    new:
-      title: "Novo time"
-    edit:
-      title: "Editar time"
-      back: "Voltar ao time"
-    form:
-      submit_create: "Criar time"
-      submit_update: "Salvar time"
+        not_found: Favorito não encontrado.
+        success: Favorito removido com sucesso.
+  flashes:
+    forbidden: Você não tem permissão para fazer isso.
+    record_not_found: Registro não encontrado.
+  help:
     show:
-      creator: "Criado por"
-      prompts_count: "Prompts compartilhados"
-      members_title: "Membros do time"
-      empty_members: "Este time ainda não possui membros vinculados."
-      member_column: "Usuário"
-      email_column: "Email"
-      role_column: "Perfil no time"
-      actions_column: "Ações"
-      add_member: "Adicionar usuário"
-      edit_team: "Editar time"
-      view_profile: "Ver perfil"
-      creator_locked: "O criador do time permanece como moderador."
-      no_permission: "Você pode visualizar os membros, mas não gerenciar este time."
-    memberships:
-      member_resource_name: "o vínculo de %{user_name}"
-      modal:
-        title: "Adicionar usuário ao time"
-        subtitle: "Vincule um usuário ao time e defina o perfil dele."
-        empty_state: "Todos os usuários já estão neste time."
-        close_aria: "Fechar modal de membros do time"
-      roles:
-        member: "Membro"
-        moderator: "Moderador do time"
-      available_users_count:
-        one: "1 usuário disponível"
-        other: "%{count} usuários disponíveis"
-      create_button: "Adicionar"
-      update_button: "Atualizar perfil"
-      remove_button: "Remover"
-      flashes:
+      title: Ajuda
+  layouts:
+    header:
+      help: Ajuda
+      login: Entrar
+      navigation_aria: Navegação principal
+      prompts: Prompts
+      teams: Times
+      users: Usuários
+    user_menu:
+      edit_profile: Alterar dados
+      logout: Sair
+      my_menu: Meu menu
+      toggle: Abrir menu do usuário
+  prompts:
+    actions:
+      delete: Excluir prompt
+    card:
+      collapse_aria: Recolher conteúdo do prompt %{title}
+      copy:
+        aria: Copiar conteúdo do prompt
+        feedback: copiado
+      description_aria: Descrição do prompt %{title}
+      expand_aria: Expandir conteúdo do prompt %{title}
+      footer:
+        author_anonymous: Anônimo
+        author_self: mim
+        created_by: 'criado por: %{author}'
+        created_by_label: criado por
+        last_edited: última edição há %{time}
+      likes_aria:
+        one: 1 curtida
+        other: "%{count} curtidas"
+      next_tag: Mostrar próxima tag
+    comment:
+      author_cannot_vote: O autor não pode votar no próprio comentário
+      downvote_title: Votar negativamente
+      remove_vote_title: Remover voto
+      upvote_title: Votar positivamente
+      vote_error: Não foi possível registrar o voto.
+    comments_section:
+      empty: Seja o primeiro a comentar neste prompt!
+      placeholder: Escreva um comentário...
+      review_marks:
+        added: Adição
+        changed: Alteração
+        hint: Sugira revisões copiando trechos do prompt e marcando em verde adições, amarelo alterações e vermelho remoções.
+        removed: Remoção
+      save_first: Salve o prompt antes de habilitar comentários e curtidas.
+      single_comment_body: Apague a anterior para poder adicionar um novo comentário
+      single_comment_title: Você já sugeriu uma melhoria para este prompt
+      submit: Comentar
+      submit_error: Não foi possível enviar o comentário.
+      title:
+        one: Comentário (%{count})
+        other: Comentários (%{count})
+    edit:
+      page_title: Editar prompt
+      submit_label: Salvar alterações
+      title: Editar prompt
+    editor:
+      breadcrumb:
+        prompts: Prompts
+        section: Produtividade
+      category_action:
+        open: Abrir lista de categorias
+        remove_and_open: Remover categoria selecionada e abrir lista
+      category_link_aria: Filtrar prompts da categoria %{category}
+      category_placeholder: Buscar categoria...
+      comment_prompt: Comentar Prompt
+      comment_prompt_error: Não foi possível preparar o comentário deste prompt.
+      content_placeholder: Escreva seu prompt aqui.
+      copy: Copiar
+      copy_feedback:
+        error: erro ao copiar
+        success: copiado
+      copy_prompt: Copiar prompt
+      default_author_name: Nome do autor
+      description_placeholder: Descreva o problema que este prompt resolve e o resultado esperado.
+      favorite: Curtir
+      favorite_count: Contagem de curtidas
+      favorited: Curtido
+      formatting:
+        bold: Negrito
+        bullets: Bullet points
+        enumeration: Enumeração
+        hint: Use a barra para aplicar formatação básica ao conteúdo do prompt.
+        italic: Itálico
+      share: Compartilhar
+      submit_confirmation_modal:
+        close_aria: Fechar confirmação de salvamento
         create:
-          success: "Usuário vinculado ao time com sucesso."
+          body: Revise as informações antes de continuar. Depois da confirmação, o prompt será criado imediatamente.
+          confirm: Confirmar salvamento
+          subtitle: O prompt será salvo conforme a visibilidade escolhida.
+          title: Confirmar salvamento do prompt
         update:
-          success: "Perfil do membro atualizado com sucesso."
-          creator_forbidden: "O criador do time é sempre moderador: o perfil dele não pode ser alterado."
-        destroy:
-          success: "Usuário removido do time com sucesso."
-          creator_forbidden: "O criador do time não pode ser removido."
+          body: Revise as informações antes de continuar. Depois da confirmação, o prompt será atualizado imediatamente.
+          confirm: Confirmar edição
+          subtitle: As alterações serão salvas e substituirão a versão atual deste prompt.
+          title: Confirmar edição do prompt
+      tag_modal:
+        clear_all: Limpar seleção
+        close_aria: Fechar seleção de tags
+        conclude: Concluir
+        empty_state: Nenhuma tag cadastrada ainda.
+        subtitle: Escolha até %{max_tags} tags para associar a este prompt.
+        title: Selecionar tags
+      team_modal:
+        clear_all: Desmarcar todas
+        close_aria: Fechar seleção de equipes
+        conclude: Concluir
+        empty_state: Você ainda não faz parte de nenhuma equipe.
+        select_all: Marcar todas
+        subtitle: Escolha uma ou mais equipes para compartilhar este prompt.
+        title: Selecionar equipes
+      title_placeholder: 'Ex.: Assistente de Atas de Reuniões'
+      visibility_open: Abrir lista de visibilidade
     flashes:
       create:
-        success: "Time criado com sucesso."
+        success: Prompt criado com sucesso.
       destroy:
-        success: "Time excluído com sucesso."
+        forbidden: Você não tem permissão para excluir este prompt.
+        success: Prompt excluído com sucesso.
       update:
-        success: "Time atualizado com sucesso."
-        forbidden: "Você não tem permissão para gerenciar este time."
-  shared:
-    delete_confirmation_modal:
-      title: "Confirmar exclusão"
-      subtitle: "Esta ação não poderá ser desfeita."
-      description: "Tem certeza de que deseja excluir %{resource_name}?"
-      default_resource_name: "este item"
-      password_label: "Senha"
-      close_aria: "Fechar modal de exclusão"
-      confirm_user_delete: "Confirmar exclusão"
-  activerecord:
-    errors:
-      models:
-        team:
-          attributes:
-            name:
-              blank: "não pode ficar em branco"
-              taken: "já está em uso"
-        user:
-          attributes:
-            avatar_upload:
-              invalid_content_type: "deve ser um arquivo PNG ou JPG"
-              file_too_large: "deve ter no máximo %{size}"
-              storage_error: "não pôde ser armazenado agora"
-  prompts:
-    resource_name_with_id: "o prompt #%{id}"
-    resource_name_with_title: "o prompt %{title}"
-    actions:
-      delete: "Excluir prompt"
-    card:
-      copy:
-        aria: "Copiar conteúdo do prompt"
-        feedback: "copiado"
-      likes_aria:
-        one: "1 curtida"
-        other: "%{count} curtidas"
-      footer:
-        created_by_label: "criado por"
-        created_by: "criado por: %{author}"
-        author_anonymous: "Anônimo"
-        author_self: "mim"
+        forbidden: Você não tem permissão para alterar este prompt.
+        success: Prompt atualizado com sucesso.
     index:
-      title: "Prompts"
       count_badge:
-        one: "1 prompt"
+        one: 1 prompt
         other: "%{count} prompts"
       empty_state:
-        title: "Nenhum prompt cadastrado"
-        message: "Ainda não existem prompts para listar."
+        message: Ainda não existem prompts para listar.
+        title: Nenhum prompt cadastrado
+      filters:
+        categories:
+          all: Todas
+          label: 'Filtrar categoria:'
+        order:
+          options:
+            most_liked: Mais curtidos
+            recent: Mais recentes
+        search:
+          options:
+            all: Buscar em tudo
+            content: No conteúdo
+            tags: Apenas nas tags
+            title: Apenas no título
+          placeholder: Digite sua busca...
+          reset: Limpar
+          submit: Buscar
       ranking:
-        title: "Ranking de usuários"
-        subtitle: "Acompanhe quem mais se destaca na plataforma pelos principais indicadores de colaboração."
-        period_label: "Ranking:"
-        periods:
-          general: "Geral"
-          monthly: "Mensal"
-          weekly: "Semanal"
         columns:
-          user: "Usuário"
-          score: "Pontuação"
-        empty: "Ainda não há dados suficientes para montar o ranking neste período."
+          score: Pontuação
+          user: Usuário
+        empty: Ainda não há dados suficientes para montar o ranking neste período.
         metrics:
-          most_liked:
-            label: "Mais curtidos"
-            score:
-              one: "%{value} curtida"
-              other: "%{value} curtidas"
-          most_used:
-            label: "Mais usados"
-            score:
-              one: "%{value} uso"
-              other: "%{value} usos"
           most_created:
-            label: "Mais criados"
+            label: Mais criados
             score:
               one: "%{value} prompt criado"
               other: "%{value} prompts criados"
           most_improved:
-            label: "Mais melhorias"
+            label: Mais melhorias
             score:
               one: "%{value} melhoria"
               other: "%{value} melhorias"
-      filters:
-        search:
-          placeholder: "Digite sua busca..."
-          submit: "Buscar"
-          reset: "Limpar"
-          options:
-            all: "Buscar em tudo"
-            title: "Apenas no título"
-            tags: "Apenas nas tags"
-            content: "No conteúdo"
-        categories:
-          label: "Filtrar categoria:"
-          all: "Todas"
-        order:
-          options:
-            recent: "Mais recentes"
-            most_liked: "Mais curtidos"
+          most_liked:
+            label: Mais curtidos
+            score:
+              one: "%{value} curtida"
+              other: "%{value} curtidas"
+          most_used:
+            label: Mais usados
+            score:
+              one: "%{value} uso"
+              other: "%{value} usos"
+        period_label: 'Ranking:'
+        periods:
+          general: Geral
+          monthly: Mensal
+          weekly: Semanal
+        subtitle: Acompanhe quem mais se destaca na plataforma pelos principais indicadores de colaboração.
+        title: Ranking de usuários
+      title: Prompts
     new:
-      title: "Novo prompt"
-      page_title: "Novo prompt"
-      submit_label: "Salvar prompt"
-    edit:
-      title: "Editar prompt"
-      page_title: "Editar prompt"
-      submit_label: "Salvar alterações"
+      page_title: Novo prompt
+      submit_label: Salvar prompt
+      title: Novo prompt
+    resource_name_with_title: o prompt %{title}
     show:
-      title: "Visualizar prompt"
-      page_title: "Visualizar prompt"
-      submit_label: "Salvar alterações"
+      submit_label: Salvar alterações
     team_shares:
-      title: "Visualização por times"
-      subtitle: "Gerencie apenas os vínculos deste prompt com cada time, sem alterar os demais compartilhamentos."
-      remove_button: "Remover visualização"
-      resource_name: "a visualização do prompt para %{team_name}"
-      last_team_notice: "Este prompt precisa permanecer vinculado a pelo menos um time enquanto a visibilidade for equipe."
       flashes:
         destroy:
-          success: "Visualização do prompt removida do time com sucesso."
-          forbidden: "Você não tem permissão para remover a visualização deste prompt para este time."
-          last_team_forbidden: "Não é possível remover o último time vinculado a um prompt com visibilidade de equipe."
-    flashes:
-      create:
-        success: "Prompt criado com sucesso."
-      destroy:
-        success: "Prompt excluído com sucesso."
-        forbidden: "Você não tem permissão para excluir este prompt."
-      update:
-        success: "Prompt atualizado com sucesso."
-        forbidden: "Você não tem permissão para alterar este prompt."
-    editor:
-      default_author_name: "Nome do autor"
-      breadcrumb:
-        prompts: "Prompts"
-        section: "Produtividade"
-      category_link_aria: "Filtrar prompts da categoria %{category}"
-      category_placeholder: "Buscar categoria..."
-      category_action:
-        open: "Abrir lista de categorias"
-        remove_and_open: "Remover categoria selecionada e abrir lista"
-      copy_prompt: "Copiar prompt"
-      comment_prompt: "Comentar Prompt"
-      comment_prompt_error: "Não foi possível preparar o comentário deste prompt."
-      copy: "Copiar"
-      copy_feedback:
-        success: "copiado"
-        error: "erro ao copiar"
-      formatting:
-        bold: "Negrito"
-        italic: "Itálico"
-        bullets: "Bullet points"
-        enumeration: "Enumeração"
-        hint: "Use a barra para aplicar formatação básica ao conteúdo do prompt."
-      error_explanation:
-        one: "%{count} erro impediu o salvamento do prompt:"
-        other: "%{count} erros impediram o salvamento do prompt:"
-      title_placeholder: "Ex.: Assistente de Atas de Reuniões"
-      description_placeholder: "Descreva o problema que este prompt resolve e o resultado esperado."
-      content_placeholder: "Escreva seu prompt aqui."
-      favorite: "Curtir"
-      favorited: "Curtido"
-      favorite_count: "Contagem de curtidas"
-      share: "Compartilhar"
-      visibility_open: "Abrir lista de visibilidade"
-      team_modal:
-        title: "Selecionar equipes"
-        subtitle: "Escolha uma ou mais equipes para compartilhar este prompt."
-        close_aria: "Fechar seleção de equipes"
-        select_all: "Marcar todas"
-        clear_all: "Desmarcar todas"
-        empty_state: "Você ainda não faz parte de nenhuma equipe."
-        conclude: "Concluir"
-      tag_modal:
-        title: "Selecionar tags"
-        subtitle: "Escolha até %{max_tags} tags para associar a este prompt."
-        close_aria: "Fechar seleção de tags"
-        clear_all: "Limpar seleção"
-        empty_state: "Nenhuma tag cadastrada ainda."
-        conclude: "Concluir"
-      submit_confirmation_modal:
-        close_aria: "Fechar confirmação de salvamento"
-        create:
-          title: "Confirmar salvamento do prompt"
-          subtitle: "O prompt será salvo conforme a visibilidade escolhida."
-          body: "Revise as informações antes de continuar. Depois da confirmação, o prompt será criado imediatamente."
-          confirm: "Confirmar salvamento"
-        update:
-          title: "Confirmar edição do prompt"
-          subtitle: "As alterações serão salvas e substituirão a versão atual deste prompt."
-          body: "Revise as informações antes de continuar. Depois da confirmação, o prompt será atualizado imediatamente."
-          confirm: "Confirmar edição"
-      edit_confirmation_modal:
-        title: "Confirmar edição do prompt"
-        subtitle: "As alterações serão salvas e substituirão a versão atual deste prompt."
-        close_aria: "Fechar confirmação de edição"
-        body: "Revise as informações antes de continuar. Depois da confirmação, o prompt será atualizado imediatamente."
-        confirm: "Confirmar edição"
+          forbidden: Você não tem permissão para remover a visualização deste prompt para este time.
+          last_team_forbidden: Não é possível remover o último time vinculado a um prompt com visibilidade de equipe.
+          success: Visualização do prompt removida do time com sucesso.
+      last_team_notice: Este prompt precisa permanecer vinculado a pelo menos um time enquanto a visibilidade for equipe.
+      remove_button: Remover visualização
+      resource_name: a visualização do prompt para %{team_name}
+      subtitle: Gerencie apenas os vínculos deste prompt com cada time, sem alterar os demais compartilhamentos.
+      title: Visualização por times
     vue:
-      visibility:
-        private: "Privado"
-        public: "Público"
-        team: "Equipe"
-      author_display:
-        editing_anonymous: "Publicando anonimamente"
-        editing_identified: "Publicando como: %{author_name}"
-        published_anonymous: "Publicado anonimamente"
-        published_identified: "Publicado por: %{author_name}"
-      initials_fallback: "NP"
+      add_tags: Adicionar tags
       anonymous_toggle:
-        locked: "Somente o autor pode alterar a publicação anônima"
-        disable: "Publicar com autoria identificada"
-        enable: "Publicar anonimamente"
-      team_selection_summary:
-        no_teams_available: "Nenhuma equipe disponível"
-        none_selected: "Nenhuma equipe selecionada"
-        count: "%{count} equipe(s) selecionada(s)"
-      tag_selection_summary:
-        none_selected: "Nenhuma tag selecionada"
-        count: "%{count}/%{max_tags} tag(s) selecionada(s)"
-      tag_limit:
-        reached: "Limite de %{max_tags} tags atingido"
-        available: "Você pode selecionar até %{max_tags} tags"
-      add_tags: "Adicionar tags"
+        disable: Publicar com autoria identificada
+        enable: Publicar anonimamente
+        locked: Somente o autor pode alterar a publicação anônima
+      author_display:
+        editing_anonymous: Publicando anonimamente
+        editing_identified: 'Publicando como: %{author_name}'
+        published_anonymous: Publicado anonimamente
+        published_identified: 'Publicado por: %{author_name}'
+      favorite_count:
+        format: x%{count}
+        overflow: ">%{count}"
+      initials_fallback: NP
+      like_prompt_title: Curtir prompt
       tag_button:
         count: "%{count} tags"
-      favorite_count:
-        format: "x%{count}"
-        overflow: ">%{count}"
-      like_prompt_title: "Curtir prompt"
-    comments_section:
-      title:
-        one: "Comentário (%{count})"
-        other: "Comentários (%{count})"
-      placeholder: "Escreva um comentário..."
-      submit: "Comentar"
-      single_comment_title: "Você já sugeriu uma melhoria para este prompt"
-      single_comment_body: "Apague a anterior para poder adicionar um novo comentário"
-      review_marks:
-        added: "Adição"
-        changed: "Alteração"
-        removed: "Remoção"
-        hint: "Sugira revisões copiando trechos do prompt e marcando em verde adições, amarelo alterações e vermelho remoções."
-      empty: "Seja o primeiro a comentar neste prompt!"
-      save_first: "Salve o prompt antes de habilitar comentários e curtidas."
-    comment:
-      author_cannot_vote: "O autor não pode votar no próprio comentário"
-      upvote_title: "Votar positivamente"
-      downvote_title: "Votar negativamente"
-      remove_vote_title: "Remover voto"
-  comments:
-    flashes:
-      create:
-        success: "Comentário criado com sucesso."
-  comment_votes:
-    flashes:
-      create:
-        success: "Voto registrado."
-      destroy:
-        success: "Voto removido."
+      tag_limit:
+        available: Você pode selecionar até %{max_tags} tags
+        reached: Limite de %{max_tags} tags atingido
+      tag_selection_summary:
+        count: "%{count}/%{max_tags} tag(s) selecionada(s)"
+        none_selected: Nenhuma tag selecionada
+      team_selection_summary:
+        count: "%{count} equipe(s) selecionada(s)"
+        no_teams_available: Nenhuma equipe disponível
+        none_selected: Nenhuma equipe selecionada
+      visibility:
+        private: Privado
+        public: Público
+        team: Equipe
+  sessions:
+    new:
+      email_label: Email
+      password_label: Senha
+      submit: Entrar
   shared:
+    delete_confirmation_modal:
+      close_aria: Fechar modal de exclusão
+      confirm_user_delete: Confirmar exclusão
+      default_resource_name: este item
+      description: Tem certeza de que deseja excluir %{resource_name}?
+      password_label: Senha
+      subtitle: Esta ação não poderá ser desfeita.
+      title: Confirmar exclusão
     form_errors:
       summary:
-        one: "1 erro impediu o salvamento:"
+        one: '1 erro impediu o salvamento:'
         other: "%{count} erros impediram o salvamento:"
     messages:
-      dismiss: "Fechar mensagem"
+      dismiss: Fechar mensagem
     pagination:
-      aria: "Paginação"
-      previous: "anterior"
-      next: "próxima"
-      last: "última"
-    delete_confirmation_modal:
-      title: "Confirmar exclusão"
-      subtitle: "Esta ação não poderá ser desfeita."
-      description: "Tem certeza de que deseja excluir %{resource_name}?"
-      default_resource_name: "este item"
-      password_label: "Senha"
-      close_aria: "Fechar modal de exclusão"
-      confirm_user_delete: "Confirmar exclusão"
-    delete_link_with_password_form:
-      title: "Confirmação de exclusão"
-      description: "Para excluir este %{resource_name}, digite sua senha:"
-      password_label: "Sua senha"
-      submit: "Confirmar exclusão"
-      cancel: "Cancelar"
-      default_resource_name: "registro"
-  activerecord:
-    models:
-      user: "Usuário"
-      prompt: "Prompt"
-      comment: "Comentário"
-      comment_vote: "Curtida de comentário"
-    attributes:
-      team:
-        name: "Nome"
-      user:
-        name: "Nome"
-        email: "Email"
-        role: "Tipo de acesso"
-        password: "Senha"
-        password_confirmation: "Confirmação de senha"
-        current_password: "Senha atual"
-      prompt:
-        title: "Título"
-        description: "Descrição"
-        content: "Conteúdo do prompt"
-        visibility: "Visibilidade"
-        category: "Categoria"
-      comment:
-        content: "Comentário"
-    errors:
-      messages:
-        invalid: "é inválido"
-      models:
-        team:
-          attributes:
-            name:
-              blank: "não pode ficar em branco"
-              taken: "já está em uso"
-        user:
-          attributes:
-            avatar_upload:
-              invalid_content_type: "deve ser um arquivo PNG ou JPG"
-              file_too_large: "deve ter no máximo %{size}"
-              storage_error: "não pôde ser armazenado agora"
-            password:
-              password_confirmation:
-                confirmation: "As senhas não conferem"
-              too_short: "Senha muito pequena"
-            current_password:
-              blank: "é obrigatória para trocar o e-mail ou a senha"
-              invalid: "está incorreta"
-        prompt:
-          attributes:
-            tags:
-              too_many_associations: "permitem no máximo %{count} associações"
-            teams:
-              team_visibility_required: "devem incluir ao menos uma equipe quando a visibilidade for equipe"
-        comment_vote:
-          attributes:
-            base:
-              author_cannot_like_own_comment: "O autor não pode votar no próprio comentário"
+      aria: Paginação
+      last: última
+      next: próxima
+      previous: anterior
+  support:
+    array:
+      last_word_connector: " e "
+      two_words_connector: " e "
+      words_connector: ", "
+  teams:
+    edit:
+      back: Voltar ao time
+    flashes:
+      create:
+        success: Time criado com sucesso.
+      destroy:
+        success: Time excluído com sucesso.
+      update:
+        forbidden: Você não tem permissão para gerenciar este time.
+        success: Time atualizado com sucesso.
+    form:
+      submit_create: Criar time
+      submit_update: Salvar time
+    index:
+      empty_message: Crie um time para organizar usuários e prompts compartilhados.
+      empty_title: Nenhum time cadastrado
+      members_count: Membros
+      new_button: Criar time
+      prompts_count: Prompts vinculados
+      title: Times
+    memberships:
+      available_users_count:
+        one: 1 usuário disponível
+        other: "%{count} usuários disponíveis"
+      create_button: Adicionar
+      flashes:
+        create:
+          success: Usuário vinculado ao time com sucesso.
+        destroy:
+          creator_forbidden: O criador do time não pode ser removido.
+          success: Usuário removido do time com sucesso.
+        update:
+          creator_forbidden: 'O criador do time é sempre moderador: o perfil dele não pode ser alterado.'
+          success: Perfil do membro atualizado com sucesso.
+      member_resource_name: o vínculo de %{user_name}
+      modal:
+        close_aria: Fechar modal de membros do time
+        empty_state: Todos os usuários já estão neste time.
+        subtitle: Vincule um usuário ao time e defina o perfil dele.
+        title: Adicionar usuário ao time
+      remove_button: Remover
+      roles:
+        member: Membro
+        moderator: Moderador do time
+      update_button: Atualizar perfil
+    new:
+      title: Novo time
+    resource_name: time
+    resource_name_with_name: o time %{name}
+    show:
+      actions_column: Ações
+      add_member: Adicionar usuário
+      creator: Criado por
+      email_column: Email
+      empty_members: Este time ainda não possui membros vinculados.
+      member_column: Usuário
+      members_title: Membros do time
+      no_permission: Você pode visualizar os membros, mas não gerenciar este time.
+      prompts_count: Prompts compartilhados
+      role_column: Perfil no time
+      view_profile: Ver perfil
+  time:
+    formats:
+      short: "%d/%m/%Y %H:%M"
+  users:
+    edit:
+      current_password_hint: Obrigatória para trocar o e-mail ou a senha.
+      password_hint: Preencha apenas se quiser alterar a senha atual.
+      profile_button: Perfil
+      role_hint: Somente administradores podem alterar o tipo de acesso.
+      roles:
+        admin: Administrador
+        moderator: Moderador
+        user: Usuário
+      submit: Atualizar dados do usuário
+      team_button: Times
+      team_modal:
+        close_aria: Fechar modal de times
+        create_team: Criar time
+        creator_badge: Criador do time
+        empty_state: Nenhum time cadastrado ainda.
+        member_subtitle: Marque os times dos quais você participa. Você entra como membro; o perfil de moderador é dado na página do time, por quem o gerencia.
+        role_column: Perfil no time
+        save: Salvar times
+        selected_column: Vinculado
+        subtitle: Escolha os times dos quais este usuário participa e o perfil dele em cada um.
+        team_column: Time
+        title: Times do usuário
+      title: Editar usuário
+    flashes:
+      avatar:
+        destroy_success: Foto de perfil removida com sucesso.
+        missing_file: Selecione um arquivo PNG ou JPG para enviar limitado a 200kb.
+        success: Foto de perfil atualizada com sucesso.
+      create:
+        forbidden: Somente administradores podem cadastrar usuários.
+        success: Usuário criado com sucesso.
+      destroy:
+        forbidden: Você não tem permissão para excluir este usuário.
+        invalid_password: Senha incorreta. Usuário não excluído.
+        password_required: Senha obrigatória para excluir o usuário.
+        success: Usuário excluído com sucesso.
+      team_memberships:
+        success: Times do usuário atualizados com sucesso.
+      update:
+        forbidden: Você não tem permissão para alterar este perfil.
+        success: Usuário atualizado com sucesso.
+    form:
+      password_hint: Mínimo de %{minimum} caracteres.
+    index:
+      delete_description: Tem certeza de que deseja excluir %{resource_name}? Os prompts privados, os comentários, os favoritos, os votos, os usos e as participações em equipe dessa pessoa serão apagados. Os prompts públicos e de equipe, as equipes, as categorias e as etiquetas dela continuam, com o usuário System como autor.
+      new_button: Cadastrar usuário
+      role_header: Tipo de acesso
+      search_placeholder: Buscar usuário
+      title: Usuários
+    new:
+      submit: Criar usuário
+      title: Criar um novo usuário
+    profile_card:
+      member_since: Membro desde %{date}
+      stats:
+        favorites: Favoritos recebidos
+        prompts: Prompts criados
+        uses: Usos totais
+    resource_name_with_name: o usuário %{name}
+    show:
+      avatar:
+        alt: Avatar de %{name}
+        preview_alt: Prévia do avatar
+        submit: Salvar foto
+      comments_section:
+        reference:
+          created_by: criado por
+          in: Em
+        time_ago: há %{time}
+      count_badge:
         comment:
-          attributes:
-            creator_id:
-              taken: "já deixou um comentário neste prompt"
+          one: comentário
+          other: comentários
+        prompt:
+          one: prompt
+          other: prompts
+      empty_state:
+        message:
+          self: Você ainda não criou nenhum prompt.
+          user: "%{name} ainda não publicou prompts."
+        title: Nenhum prompt encontrado
+      filters:
+        categories:
+          all: Todas
+          label: 'Filtrar categoria:'
+        scopes:
+          commented:
+            self: Meus comentários
+            user: Comentários de %{name}
+          created:
+            self: Criados por mim
+            user: Criados por %{name}
+          favorited:
+            self: Favoritados
+            user: Favoritados por %{name}
+        search:
+          options:
+            all: Buscar em tudo
+            content: No conteúdo
+            tags: Apenas nas tags
+            title: Apenas no título
+          placeholder: Digite sua busca...
+          reset: Limpar
+          submit: Buscar
+      personal_collection: Coleção Pessoal de %{name}
+      profile_title: Perfil de %{name} - Prompto
+      prompt_sections:
+        commented:
+          empty_message:
+            self: Você ainda não comentou em prompts.
+            user: "%{name} ainda não comentou em prompts."
+          empty_title: Nenhum prompt comentado
+        favorited:
+          empty_message:
+            self: Você ainda não favoritou prompts.
+            user: "%{name} ainda não favoritou prompts."
+          empty_title: Nenhum prompt favoritado
