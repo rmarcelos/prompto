@@ -43,13 +43,12 @@ class PromptsController < ApplicationController
         @prompt = Prompt.new(prompt_attributes)
         @selected_team_ids = selected_team_ids
         @prompt.selected_team_ids_for_validation = @selected_team_ids
-        @prompt.tag_ids = selected_tag_ids
 
         # Para atribuir: use o objeto
         @prompt.creator = current_user
         @prompt.updater = current_user
 
-        if save_prompt_with_teams
+        if save_prompt_with_tags_and_teams
             flash[:success] = t("prompts.flashes.create.success")
             redirect_to @prompt
         else
@@ -65,9 +64,8 @@ class PromptsController < ApplicationController
         @selected_team_ids = selected_team_ids
         @prompt.assign_attributes(prompt_attributes)
         @prompt.selected_team_ids_for_validation = @selected_team_ids
-        @prompt.tag_ids = selected_tag_ids
 
-        if save_prompt_with_teams
+        if save_prompt_with_tags_and_teams
             flash[:success] = t("prompts.flashes.update.success")
             redirect_to @prompt
         else
@@ -142,8 +140,12 @@ class PromptsController < ApplicationController
             @prompt.prompt_teams.where.not(team_id: @available_teams.select(:id)).pluck(:team_id)
     end
 
-    def save_prompt_with_teams
+    # As etiquetas entram dentro da transação e antes do save!: num prompt já salvo, `tag_ids=` grava os
+    # prompt_tags na hora. Assim a validação de Prompt::MAX_TAGS vê as etiquetas novas, e qualquer erro
+    # de validação desfaz essas gravações junto com o resto (T2B).
+    def save_prompt_with_tags_and_teams
         Prompt.transaction do
+            @prompt.tag_ids = selected_tag_ids
             @prompt.save!
             Prompts::TeamSync.new(prompt: @prompt, selected_team_ids: @selected_team_ids, creator: current_user).call
         end

@@ -50,7 +50,7 @@ class PromptFormErrorsTest < ActionDispatch::IntegrationTest
     assert_each_error_once_in_single_alert [ @teams_error, tags_error ]
   end
 
-  # Sem etiquetas a mais aqui: no update, `tag_ids=` grava na hora, antes da validação.
+  # As etiquetas no update inválido são cobertas em prompt_tags_update_test.rb (T2B).
   test "B3: update de prompt inválido mostra cada erro uma vez só, num único alerta" do
     prompt = create_prompt
     description_error = Prompt.new(description: "").tap(&:valid?).errors.full_messages_for(:description).first
