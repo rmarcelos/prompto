@@ -47,4 +47,15 @@ class AppHeaderTest < ActionDispatch::IntegrationTest
     assert_includes response.body, I18n.t("prompts.new.title")
     assert_includes response.body, I18n.t("help.show.title")
   end
+
+  test "B14: o CSS do header não tem a linha '# box-shadow', que não é comentário CSS" do
+    user = User.create!(email: "header-b14@example.com", name: "Header B14", role: "user", password: "123456", password_confirmation: "123456")
+
+    sign_in user
+    get prompts_path
+
+    assert_response :success
+    assert_select "header.app-header"
+    assert_not_includes response.body, "# box-shadow"
+  end
 end
