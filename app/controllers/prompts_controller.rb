@@ -110,9 +110,10 @@ class PromptsController < ApplicationController
         @categories = Category.alphabetical
     end
 
+    # Sem pinned_comment_id (S8): fixar comentário volta na T34, com endpoint próprio.
     def prompt_params
         params.require(:prompt).permit(:title, :description, :content, :category_id, :is_anonymous, :visibility,
-                                       :pinned_comment_id, team_ids: [], tag_ids: []) # has_many criou esse método auxliar teams_ids[]
+                                       team_ids: [], tag_ids: []) # has_many criou esse método auxliar teams_ids[]
     end
 
     def prompt_attributes

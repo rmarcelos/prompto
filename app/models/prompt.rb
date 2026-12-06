@@ -26,7 +26,7 @@ class Prompt < ApplicationRecord
     validates :description, presence: true
     validates :category_id, presence: true
     validates :visibility, inclusion: { in: %w[public private team] }
-    validates :pinned_comment_id, uniqueness: true, allow_nil: true
+    validate :pinned_comment_from_this_prompt, if: :will_save_change_to_pinned_comment_id?
     validate :tags_within_limit
     validate :teams_required_for_team_visibility
 
@@ -69,6 +69,15 @@ class Prompt < ApplicationRecord
     end
 
     private
+
+    # S8: só um comentário do próprio prompt pode ser fixado. Isso já garante que cada comentário
+    # fica fixado em um prompt só (a antiga validação de unicidade). Num prompt novo, `comments` é vazio.
+    # Só quando o fixado muda: um prompt com fixado inválido gravado antes da correção continua editável.
+    def pinned_comment_from_this_prompt
+        return if pinned_comment_id.nil? || comments.exists?(pinned_comment_id)
+
+        errors.add(:pinned_comment, :invalid)
+    end
 
     def tags_within_limit
         return if tags.size <= MAX_TAGS
