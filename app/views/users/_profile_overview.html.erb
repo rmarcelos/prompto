@@ -2,7 +2,7 @@
 <% prompt_count = local_assigns.fetch(:prompt_count) %>
 <% favorite_count = local_assigns.fetch(:favorite_count) %>
 <% uses_count = local_assigns.fetch(:uses_count) %>
-<% editable_avatar = local_assigns.fetch(:editable_avatar) { current_user == profile_user } %>
+<% editable_avatar = local_assigns.fetch(:editable_avatar) { policy(profile_user).avatar? } %>
 
 <%= render 'profile_card',
            user: profile_user,

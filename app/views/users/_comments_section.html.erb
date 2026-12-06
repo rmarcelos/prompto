@@ -3,7 +3,6 @@
         <% vote_score = comment.votes_score.to_i %>
         <% vote_state = vote_score.positive? ? 'positive' : (vote_score.negative? ? 'negative' : 'neutral') %>
         <% vote_icon = vote_score.positive? ? 'bi-caret-up-fill' : (vote_score.negative? ? 'bi-caret-down-fill' : 'bi-dash-circle') %>
-        <% prompt_author_handle = "@#{comment.prompt.creator.email.to_s.split('@').first}" %>
 
         <div class="col-12 col-lg-6">
             <article class="custom-card profile-comment-card w-100">
@@ -13,7 +12,7 @@
                         <%= t('users.show.comments_section.reference.in') %>
                         <%= link_to comment.prompt.title, prompt_path(comment.prompt), class: 'profile-comment-context-link' %>
                         <%= t('users.show.comments_section.reference.created_by') %>
-                        <strong><%= prompt_author_handle %></strong>
+                        <strong><%= prompt_author_label(comment.prompt, current_user) %></strong>
                     </span>
                 </div>
 

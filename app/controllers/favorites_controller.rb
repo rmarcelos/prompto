@@ -3,7 +3,7 @@ class FavoritesController < ApplicationController
   before_action :set_prompt
 
   def create
-    unless @prompt.favoritable_by?(current_user)
+    unless policy(@prompt).favorite?
       respond_with_favorite_error(
         t('favorites.flashes.create.forbidden'),
         status: :forbidden,

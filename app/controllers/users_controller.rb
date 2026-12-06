@@ -5,12 +5,10 @@ class UsersController < ApplicationController
   # Por isso index não deve ser listada aqui.
 
   before_action :require_user, only: [ :index, :show, :new, :create, :edit, :update, :destroy, :avatar, :destroy_avatar, :team_memberships ]
-  before_action :authorize_user_creation!, only: [ :new, :create ]
   before_action :set_user, only: [ :show, :edit, :update, :destroy, :avatar, :destroy_avatar, :team_memberships ]
+  before_action -> { authorize!(@user || User) }, except: :home
   before_action :set_profile_activity_visibility, only: [ :show, :edit, :update ]
-  before_action :authorize_profile_owner!, only: [ :edit, :update, :team_memberships ]
   before_action :set_profile_overview_stats, only: [ :show, :edit, :update ]
-  before_action :authorize_avatar_owner!, only: [ :avatar, :destroy_avatar ]
   before_action :set_team_membership_options, only: [ :edit, :update, :team_memberships ]
 
   def home
@@ -64,11 +62,17 @@ class UsersController < ApplicationController
   end
 
   def update
+    @user.current_password_required = policy(@user).require_current_password?
+
     if @user.update(user_params)
+      # Trocar a própria senha muda o hash que o Devise guarda na sessão: sem renovar, a pessoa sairia
+      # na próxima página.
+      bypass_sign_in(@user) if @user == current_user && @user.saved_change_to_encrypted_password?
       flash[:success] = t("users.flashes.update.success")
       redirect_to @user
     else
-      render :edit
+      # 422: com 200 o Turbo ignora a resposta e o erro (ex.: senha atual) não aparece.
+      render :edit, status: :unprocessable_entity
     end
   end
 
@@ -77,7 +81,8 @@ class UsersController < ApplicationController
       Users::TeamMembershipSync.new(
         user: @user,
         teams: @available_teams,
-        memberships: permitted_team_membership_params
+        memberships: permitted_team_membership_params,
+        assign_roles: policy(@user).change_team_role?
       ).call
     end
 
@@ -114,6 +119,8 @@ class UsersController < ApplicationController
   def destroy
     # Foi criado um link_to na lista de index.html.erb para ser fácil visualizar
     # o usuário a ser deletado.
+    # Quem pode excluir já foi decidido no before_action (UserPolicy#destroy?); a senha do
+    # próprio admin é só uma confirmação a mais.
 
     if params[:password].blank?
       flash[:warning] = t("users.flashes.destroy.password_required")
@@ -125,10 +132,13 @@ class UsersController < ApplicationController
       redirect_to @user and return
     end
 
-    @user.destroy
+    Users::Deletion.new(user: @user).call
     flash[:success] = t("users.flashes.destroy.success")
 
     redirect_to users_path
+  rescue Users::Deletion::NotAllowed
+    # A política já passou, mas o serviço recusou (ex.: dois admins excluindo um ao outro ao mesmo tempo).
+    forbidden_redirect
   end
 
   private
@@ -139,10 +149,11 @@ class UsersController < ApplicationController
 
   def user_params
     # Não é necessário incluir updated_at e crated_at, pois o rails já lida com isso.
-    permitted_attributes = [ :email, :name, :password, :password_confirmation, :avatar_upload ]
+    # current_password só é conferida quando o update a exige (ver #update).
+    permitted_attributes = [ :email, :name, :password, :password_confirmation, :current_password, :avatar_upload ]
     
     # adiciona um atributo a uma lista apenas quando uma condição for verdadeira.
-    permitted_attributes << :role if current_user.admin?
+    permitted_attributes << :role if policy(@user || User).change_role?
 
     attributes = params.require(:user).permit(permitted_attributes)
 
@@ -155,7 +166,7 @@ class UsersController < ApplicationController
   end
 
   def set_profile_activity_visibility
-    @can_view_profile_activity = can_view_profile_activity?
+    @can_view_profile_activity = policy(@user).view_activity?
   end
 
   def set_profile_overview_stats
@@ -249,44 +260,34 @@ class UsersController < ApplicationController
   def related_prompt_ids_scope
     return profile_created_prompts_scope unless @can_view_profile_activity
 
-    Prompt.where(id: @user.created_prompts.select(:id))
+    Prompt.where(id: profile_created_prompts_scope.select(:id))
           .or(Prompt.where(id: Favorite.where(user_id: @user.id).select(:prompt_id)))
           .or(Prompt.where(id: Comment.where(creator_id: @user.id).select(:prompt_id)))
   end
 
+  # Prompts do perfil (lista, números e filtros). S9: os anônimos só para o próprio dono.
   def profile_created_prompts_scope
-    return @user.created_prompts if @can_view_profile_activity
+    prompts = @can_view_profile_activity ? @user.created_prompts : @user.created_prompts.visible_to(current_user)
+    return prompts if policy(@user).view_anonymous_prompts?
 
-    @user.created_prompts.visible_to(current_user)
+    prompts.where(is_anonymous: [ false, nil ])
   end
 
   def available_prompt_scopes
     @can_view_profile_activity ? %w[created favorited commented] : %w[created]
   end
 
-  def can_view_profile_activity?
-    current_user == @user || current_user.admin?
-  end
-
-  def authorize_profile_owner!
-    return if current_user == @user || current_user.admin?
-
-    flash[:error] = t("users.flashes.update.forbidden")
-    redirect_to user_path(@user)
-  end
-
-  def authorize_user_creation!
-    return if current_user.admin?
-
-    flash[:error] = t("users.flashes.create.forbidden")
-    redirect_to users_path
-  end
-
-  def authorize_avatar_owner!
-    return if current_user == @user
-
-    flash[:error] = t("users.flashes.update.forbidden")
-    redirect_to user_path(@user)
+  # Lista e cadastro (só admin): o padrão (página anterior ou início), porque /users também está fechado
+  # para quem foi barrado e mandar para lá seria um laço. Perfil de alguém: volta para o perfil, que
+  # qualquer logado vê.
+  def forbidden_redirect
+    case action_name
+    when "index" then super
+    when "new", "create" then super(t("users.flashes.create.forbidden"))
+    else
+      message_scope = action_name == "destroy" ? "destroy" : "update"
+      redirect_to user_path(@user), flash: { error: t("users.flashes.#{message_scope}.forbidden") }
+    end
   end
 
   def set_team_membership_options

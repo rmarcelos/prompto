@@ -69,6 +69,7 @@ pt-BR:
   flashes:
     require_user: "Você deve estar logado para executar esta ação."
     record_not_found: "Registro não encontrado."
+    forbidden: "Você não tem permissão para fazer isso."
   devise:
     failure:
       already_authenticated: "Você já está logado."
@@ -206,6 +207,7 @@ pt-BR:
       search_placeholder: "Buscar usuário"
       role_header: "Tipo de acesso"
       new_button: "Cadastrar usuário"
+      delete_description: "Tem certeza de que deseja excluir %{resource_name}? Os prompts privados, os comentários, os favoritos, os votos, os usos e as participações em equipe dessa pessoa serão apagados. Os prompts públicos e de equipe, as equipes, as categorias e as etiquetas dela continuam, com o usuário System como autor."
     show:
       title: "Exibindo detalhes do usuário"
       profile_title: "Perfil de %{name} - Prompto"
@@ -286,6 +288,7 @@ pt-BR:
       error_summary: "Não foi possível salvar as alterações:"
       role_hint: "Somente administradores podem alterar o tipo de acesso."
       password_hint: "Preencha apenas se quiser alterar a senha atual."
+      current_password_hint: "Obrigatória para trocar o e-mail ou a senha."
       cancel: "Voltar ao perfil"
       profile_button: "Perfil"
       team_button: "Times"
@@ -293,6 +296,7 @@ pt-BR:
       team_modal:
         title: "Times do usuário"
         subtitle: "Escolha os times dos quais este usuário participa e o perfil dele em cada um."
+        member_subtitle: "Marque os times dos quais você participa. Você entra como membro; o perfil de moderador é dado na página do time, por quem o gerencia."
         empty_state: "Nenhum time cadastrado ainda."
         team_column: "Time"
         selected_column: "Vinculado"
@@ -318,10 +322,6 @@ pt-BR:
         prompts: "Prompts criados"
         favorites: "Favoritos recebidos"
         uses: "Usos totais"
-    validation_messages:
-      debug: "Depuração:"
-      password_errors: "Erros de senha"
-      password_confirmation_errors: "Erros de confirmação de senha"
     flashes:
       create:
         success: "Usuário criado com sucesso."
@@ -339,6 +339,7 @@ pt-BR:
         password_required: "Senha obrigatória para excluir o usuário."
         invalid_password: "Senha incorreta. Usuário não excluído."
         success: "Usuário excluído com sucesso."
+        forbidden: "Você não tem permissão para excluir este usuário."
   favorites:
     actions:
       add: "Favoritar prompt"
@@ -407,6 +408,7 @@ pt-BR:
           success: "Usuário vinculado ao time com sucesso."
         update:
           success: "Perfil do membro atualizado com sucesso."
+          creator_forbidden: "O criador do time é sempre moderador: o perfil dele não pode ser alterado."
         destroy:
           success: "Usuário removido do time com sucesso."
           creator_forbidden: "O criador do time não pode ser removido."
@@ -715,6 +717,7 @@ pt-BR:
         role: "Tipo de acesso"
         password: "Senha"
         password_confirmation: "Confirmação de senha"
+        current_password: "Senha atual"
       prompt:
         title: "Título"
         description: "Descrição"
@@ -742,6 +745,9 @@ pt-BR:
               password_confirmation:
                 confirmation: "As senhas não conferem"
               too_short: "Senha muito pequena"
+            current_password:
+              blank: "é obrigatória para trocar o e-mail ou a senha"
+              invalid: "está incorreta"
         prompt:
           attributes:
             tags:

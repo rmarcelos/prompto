@@ -224,7 +224,7 @@
         <h1 class="h3 mb-1"><%= team_display_name %></h1>
       <% end %>
 
-      <% unless @team.creator&.email == 'system@app.local' %>
+      <% unless @team.creator&.system_user? %>
         <p class="text-muted mb-1"><%= t('teams.show.creator') %>: <%= @team.creator.name %></p>
       <% end %>
       <p class="text-muted mb-0"><%= t('teams.show.prompts_count') %>: <%= @team.prompt_teams.count %></p>
@@ -261,7 +261,9 @@
             <thead>
               <tr>
                 <th class="text-center"><%= t('teams.show.member_column') %></th>
-                <th class="text-center"><%= t('teams.show.email_column') %></th>
+                <% if @can_view_member_emails %>
+                  <th class="text-center"><%= t('teams.show.email_column') %></th>
+                <% end %>
                 <th class="text-center"><%= t('teams.show.role_column') %></th>
                 <th class="text-center"><%= t('teams.show.actions_column') %></th>
               </tr>
@@ -270,7 +272,9 @@
               <% @team_memberships.each do |membership| %>
                 <tr>
                   <td class="fw-semibold"><%= membership.user.name %></td>
-                  <td><%= membership.user.email %></td>
+                  <% if @can_view_member_emails %>
+                    <td><%= membership.user.email %></td>
+                  <% end %>
                   <td>
                     <% if @can_manage_team && membership.user_id != @team.creator_id %>
                       <%= form_with model: membership, url: team_team_user_path(@team, membership.user), method: :patch, local: true, class: 'd-flex gap-2 align-items-center justify-content-center' do |form| %>
@@ -287,7 +291,9 @@
                   <td>
                     <div class="team-members-actions">
                       <%= link_to t('teams.show.view_profile'), user_path(membership.user), class: 'btn btn-sm btn-outline-dark team-action-button team-neutral-action-button' %>
-                      <%= link_to t('common.edit'), edit_user_path(membership.user), class: 'btn btn-sm btn-outline-dark team-action-button team-neutral-action-button' %>
+                      <% if policy(membership.user).update? %>
+                        <%= link_to t('common.edit'), edit_user_path(membership.user), class: 'btn btn-sm btn-outline-dark team-action-button team-neutral-action-button' %>
+                      <% end %>
                       <% if @can_manage_team && membership.user_id != @team.creator_id %>
                         <%= render partial: 'shared/delete_confirmation_modal', locals: {
                           trigger_label: t('teams.memberships.remove_button'),
@@ -298,8 +304,6 @@
                           confirm_class: 'btn btn-outline-danger',
                           cancel_class: 'btn btn-outline-secondary'
                         } %>
-                      <% else %>
-                        <button type="button" class="btn btn-sm btn-outline-danger" disabled><%= t('teams.memberships.remove_button') %></button>
                       <% end %>
                     </div>
                   </td>

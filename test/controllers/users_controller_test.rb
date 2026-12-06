@@ -15,7 +15,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
     get new_user_path
 
-    assert_redirected_to users_path
+    # /users também é só para admin (T13, S2): o barrado volta para a página anterior ou o início.
+    assert_redirected_to root_path
     assert_equal I18n.t("users.flashes.create.forbidden"), flash[:error]
   end
 
@@ -42,7 +43,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to users_path
+    assert_redirected_to root_path
     assert_equal I18n.t("users.flashes.create.forbidden"), flash[:error]
   end
 
@@ -75,10 +76,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index paginates users with navigation controls" do
+    # A lista é só para admin (T13, S2).
     viewer = User.create!(
       email: "users-pagination-viewer-#{SecureRandom.hex(4)}@example.com",
       name: "Users Pagination Viewer",
-      role: "user",
+      role: "admin",
       password: "123456",
       password_confirmation: "123456"
     )
@@ -111,10 +113,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index renders user name as profile link" do
+    # A lista é só para admin (T13, S2).
     viewer = User.create!(
       email: "users-index-viewer-#{SecureRandom.hex(4)}@example.com",
       name: "Users Index Viewer",
-      role: "user",
+      role: "admin",
       password: "123456",
       password_confirmation: "123456"
     )
@@ -136,10 +139,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index renders hashed identifier in the delete modal description" do
+    # Só admin vê o botão Excluir (T12, S1).
     viewer = User.create!(
       email: "users-index-delete-viewer-#{SecureRandom.hex(4)}@example.com",
       name: "Users Index Delete Viewer",
-      role: "user",
+      role: "admin",
       password: "123456",
       password_confirmation: "123456"
     )
@@ -573,7 +577,9 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Role Guard Updated", user.name
   end
 
-  test "owner can update own team memberships and moderator flags" do
+  # S3 (D2): pelo perfil, quem não é admin entra como membro e não escolhe o cargo. O criador continua
+  # moderador da própria equipe.
+  test "owner joins teams as member from the profile and cannot set moderator flags" do
     user = User.create!(
       email: "team-membership-owner@example.com",
       name: "Team Membership Owner",
@@ -597,8 +603,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
     patch team_memberships_user_path(user), params: {
       team_memberships: {
-        team.id.to_s => { selected: "1", is_group_mod: "1" },
-        other_team.id.to_s => { selected: "1", is_group_mod: "0" }
+        team.id.to_s => { selected: "1", is_group_mod: "0" },
+        other_team.id.to_s => { selected: "1", is_group_mod: "1" }
       }
     }
 

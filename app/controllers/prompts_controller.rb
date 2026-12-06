@@ -4,7 +4,7 @@ class PromptsController < ApplicationController
     before_action :require_user, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
     before_action :set_instance, only: [ :new ]
     before_action :set_prompt, only: [ :show, :edit, :update, :destroy ]
-    before_action :authorize_prompt_edit!, only: [ :edit, :update ]
+    before_action -> { authorize!(@prompt || Prompt) }
     before_action :set_categories, only: [ :index, :show, :new, :create, :edit, :update ]
     before_action :set_prompt_permissions, only: [ :new, :show, :create, :edit, :update ]
     before_action :set_comments_context, only: [ :new, :show, :create, :edit, :update ]
@@ -76,12 +76,6 @@ class PromptsController < ApplicationController
     end
 
     def destroy
-        unless @prompt.destroyable_by?(current_user)
-            flash[:error] = t("prompts.flashes.destroy.forbidden")
-            redirect_to prompt_path(@prompt)
-            return
-        end
-
         @prompt.destroy
         flash[:success] = t("prompts.flashes.destroy.success")
         redirect_to prompts_path
@@ -98,25 +92,28 @@ class PromptsController < ApplicationController
     end
 
     def prompt_lookup_scope
-        return Prompt.all if action_name == "destroy" && current_user.moderator?
+        return Prompt.all if action_name == "destroy" && policy(Prompt).destroy_any?
 
         Prompt.visible_to(current_user)
     end
 
-    def authorize_prompt_edit!
-        return if @prompt.editable_by?(current_user)
+    # Editar e excluir voltam para o prompt. Listar, ver e criar: o padrão (voltar para o próprio prompt
+    # negado seria um laço).
+    def forbidden_redirect
+        return super unless action_name.in?(%w[edit update destroy])
 
-        flash[:error] = t("prompts.flashes.update.forbidden")
-        redirect_to prompt_path(@prompt)
+        message = action_name == "destroy" ? t("prompts.flashes.destroy.forbidden") : t("prompts.flashes.update.forbidden")
+        redirect_to prompt_path(@prompt), flash: { error: message }
     end
 
     def set_categories
         @categories = Category.alphabetical
     end
 
+    # Sem pinned_comment_id (S8): fixar comentário volta na T34, com endpoint próprio.
     def prompt_params
         params.require(:prompt).permit(:title, :description, :content, :category_id, :is_anonymous, :visibility,
-                                       :pinned_comment_id, team_ids: [], tag_ids: []) # has_many criou esse método auxliar teams_ids[]
+                                       team_ids: [], tag_ids: []) # has_many criou esse método auxliar teams_ids[]
     end
 
     def prompt_attributes
@@ -132,13 +129,17 @@ class PromptsController < ApplicationController
         @available_tags.where(id: submitted_tag_ids).pluck(:id)
     end
 
+    # Equipes com que o prompt fica ao salvar (Prompts::TeamSync tira as outras): as marcadas entre as que
+    # quem salva pode escolher e, sem mudança, as já ligadas ao prompt que o modal não lista (ex.: uma de
+    # que o autor saiu). Sem isso, qualquer "Salvar" tirava essas equipes sem aviso (T1B).
     def selected_team_ids
         submitted_team_ids = Array(prompt_params[:team_ids]).filter_map do |team_id|
             normalized_team_id = team_id.to_s.strip
             normalized_team_id.presence
         end
 
-        @available_teams.where(id: submitted_team_ids).pluck(:id)
+        @available_teams.where(id: submitted_team_ids).pluck(:id) |
+            @prompt.prompt_teams.where.not(team_id: @available_teams.select(:id)).pluck(:team_id)
     end
 
     def save_prompt_with_teams
@@ -155,10 +156,11 @@ class PromptsController < ApplicationController
 
     def set_prompt_permissions
         prompt = @prompt || Prompt.new
+        prompt_policy = policy(prompt)
 
-        @can_edit_fields = prompt.new_record? || prompt.editable_by?(current_user)
-        @is_prompt_author = prompt.new_record? || (prompt.persisted? && prompt.editable_by?(current_user))
-        @can_destroy_prompt = prompt.persisted? && prompt.destroyable_by?(current_user)
+        @can_edit_fields = prompt.new_record? || prompt_policy.update?
+        @is_prompt_author = @can_edit_fields
+        @can_destroy_prompt = prompt.persisted? && prompt_policy.destroy?
     end
 
     def set_comments_context
@@ -184,7 +186,7 @@ class PromptsController < ApplicationController
     end
 
     def set_favorite_state
-        @can_toggle_favorite = @prompt.persisted? && @prompt.favoritable_by?(current_user)
+        @can_toggle_favorite = @prompt.persisted? && policy(@prompt).favorite?
         @has_favorited = @prompt.persisted? && @prompt.favorite_active_for?(current_user)
     end
 

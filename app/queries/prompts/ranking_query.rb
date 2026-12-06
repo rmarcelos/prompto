@@ -41,27 +41,35 @@ class Prompts::RankingQuery
   end
 
   def scores_from_favorites
-    relation = Prompt.joins(:favorites)
+    relation = ranked_prompts(:creator_id).joins(:favorites)
     relation = relation.where(favorites: { created_at: period_range }) if period_range
     relation.group(:creator_id).count("favorites.user_id")
   end
 
   def scores_from_prompt_usages
-    relation = Prompt.joins(:prompt_usages)
+    relation = ranked_prompts(:creator_id).joins(:prompt_usages)
     relation = relation.where(prompt_usages: { created_at: period_range }) if period_range
     relation.group(:creator_id).count("prompt_usages.user_id")
   end
 
   def scores_from_created_prompts
-    relation = Prompt.all
+    relation = ranked_prompts(:creator_id)
     relation = relation.where(created_at: period_range) if period_range
     relation.group(:creator_id).count
   end
 
   def scores_from_improved_prompts
-    relation = Prompt.where("updated_at > created_at")
+    relation = ranked_prompts(:updater_id).where("prompts.updated_at > prompts.created_at")
     relation = relation.where(updated_at: period_range) if period_range
     relation.group(:updater_id).count
+  end
+
+  # S9: prompt anônimo não conta para ninguém (creditá-lo revelaria o autor), e o system, que herda a
+  # autoria de contas excluídas, fica fora do ranking. Antes do limite, para não ocupar uma posição.
+  # A T55 revê as métricas. is_anonymous aceita nulo, e nulo é "não anônimo".
+  def ranked_prompts(user_column)
+    Prompt.where(is_anonymous: [ false, nil ])
+          .where.not(user_column => User.where(email: User::SYSTEM_EMAIL).select(:id))
   end
 
   def period_range

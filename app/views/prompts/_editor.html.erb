@@ -11,7 +11,7 @@
     data-selected-tag-ids="<%= json_escape((@prompt.tag_ids.presence || []).map(&:to_s).to_json) %>"
     data-selected-category-id="<%= @prompt.category_id %>"
     data-selected-category-name="<%= @prompt.try(:category)&.name.to_s %>"
-    data-author-name="<%= (@prompt.creator || current_user)&.name.to_s.presence || t('prompts.editor.default_author_name') %>"
+    data-author-name="<%= prompt_author_label(@prompt, current_user) %>"
     data-is-anonymous="<%= @prompt.is_anonymous? %>"
     data-is-editing="<%= @prompt.persisted? %>"
     data-has-favorited="<%= defined?(@has_favorited) ? @has_favorited : false %>"
@@ -43,8 +43,8 @@
         </div>
 
         <%= render "validation_messages" %>
-        <%= form_with(model: @prompt, data: { turbo: false }, html: { "@submit" => "handleFormSubmit", "ref" => "promptForm" }) do |form| %>
-            <div class="card main-card p-4 mb-4">
+        <div class="card main-card p-4 mb-4">
+            <%= form_with(model: @prompt, data: { turbo: false }, html: { "@submit" => "handleFormSubmit", "ref" => "promptForm" }) do |form| %>
                 <div class="page-toolbar">
                     <div class="d-flex align-items-center author-toolbar-group">
                         <button
@@ -239,48 +239,54 @@
                         </div>
                     </div>
                 </div>
+            <% end %>
 
-                <% if @prompt.persisted? && @prompt.visibility == 'team' && @prompt_team_shares.present? %>
-                    <div class="prompt-team-shares mt-4">
-                        <div class="prompt-team-shares-header">
-                            <div>
-                                <h6 class="mb-1 fw-semibold"><%= t('prompts.team_shares.title') %></h6>
-                                <p class="text-muted mb-0"><%= t('prompts.team_shares.subtitle') %></p>
-                            </div>
+            <%# Fica fora do form_with: a remoção de equipe tem formulário próprio, e formulário dentro de formulário faz o "Salvar" virar DELETE (S4). %>
+            <% if @prompt.persisted? && @prompt.visibility == 'team' && @prompt_team_shares.present? %>
+                <div class="prompt-team-shares mt-4">
+                    <div class="prompt-team-shares-header">
+                        <div>
+                            <h6 class="mb-1 fw-semibold"><%= t('prompts.team_shares.title') %></h6>
+                            <p class="text-muted mb-0"><%= t('prompts.team_shares.subtitle') %></p>
                         </div>
 
-                        <div class="prompt-team-shares-list">
-                            <% @prompt_team_shares.each do |prompt_team| %>
-                                <% removable_by_current_user = @can_edit_fields || prompt_team.team.managed_by?(current_user) %>
-                                <% last_team_share = @prompt_team_shares.size == 1 %>
-
-                                <div class="prompt-team-share-item">
-                                    <span class="prompt-team-share-name"><%= prompt_team.team.name %></span>
-
-                                    <% if removable_by_current_user && !last_team_share %>
-                                        <%= render partial: 'shared/delete_confirmation_modal', locals: {
-                                            trigger_label: t('prompts.team_shares.remove_button'),
-                                            trigger_class: 'btn btn-sm btn-outline-danger',
-                                            modal_id: "delete-prompt-team-#{@prompt.id}-#{prompt_team.team_id}",
-                                            delete_url: prompt_prompt_team_path(@prompt, prompt_team.team),
-                                            resource_name: t('prompts.team_shares.resource_name', team_name: prompt_team.team.name),
-                                            confirm_class: 'btn btn-outline-danger',
-                                            cancel_class: 'btn btn-outline-secondary'
-                                        } %>
-                                    <% elsif removable_by_current_user %>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary prompt-team-share-disabled-button" disabled><%= t('prompts.team_shares.remove_button') %></button>
-                                    <% end %>
-                                </div>
-                            <% end %>
-                        </div>
-
-                        <% if @prompt_team_shares.size == 1 %>
-                            <p class="prompt-team-share-note mb-0"><%= t('prompts.team_shares.last_team_notice') %></p>
+                        <% if @can_edit_fields %>
+                            <button type="button" class="btn btn-sm copy-button prompt-team-shares-edit" @click="openTeamModal"><%= t('prompts.editor.team_modal.title') %></button>
                         <% end %>
                     </div>
-                <% end %>
-            </div>
-        <% end %>
+
+                    <div class="prompt-team-shares-list">
+                        <% @prompt_team_shares.each do |prompt_team| %>
+                            <%# O autor remove equipes desmarcando no modal de equipes e salvando; o botão aqui é de quem gerencia a equipe sem ser o autor. %>
+                            <% removable_by_current_user = !@can_edit_fields && policy(prompt_team).destroy? %>
+                            <% last_team_share = @prompt_team_shares.size == 1 %>
+
+                            <div class="prompt-team-share-item">
+                                <span class="prompt-team-share-name"><%= prompt_team.team.name %></span>
+
+                                <% if removable_by_current_user && !last_team_share %>
+                                    <%= render partial: 'shared/delete_confirmation_modal', locals: {
+                                        trigger_label: t('prompts.team_shares.remove_button'),
+                                        trigger_class: 'btn btn-sm btn-outline-danger',
+                                        modal_id: "delete-prompt-team-#{@prompt.id}-#{prompt_team.team_id}",
+                                        delete_url: prompt_prompt_team_path(@prompt, prompt_team.team),
+                                        resource_name: t('prompts.team_shares.resource_name', team_name: prompt_team.team.name),
+                                        confirm_class: 'btn btn-outline-danger',
+                                        cancel_class: 'btn btn-outline-secondary'
+                                    } %>
+                                <% elsif removable_by_current_user %>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary prompt-team-share-disabled-button" disabled><%= t('prompts.team_shares.remove_button') %></button>
+                                <% end %>
+                            </div>
+                        <% end %>
+                    </div>
+
+                    <% if @prompt_team_shares.size == 1 %>
+                        <p class="prompt-team-share-note mb-0"><%= t('prompts.team_shares.last_team_notice') %></p>
+                    <% end %>
+                </div>
+            <% end %>
+        </div>
 
         <% if @can_destroy_prompt %>
             <div class="d-flex justify-content-end mb-4">

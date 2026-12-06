@@ -1,9 +1,11 @@
+<%# S3 (D2): só o admin escolhe o cargo pelo perfil; os demais só marcam de quais equipes participam. %>
+<% can_change_team_role = policy(@user).change_team_role? %>
 <div class="profile-team-modal-backdrop" data-profile-team-modal hidden>
   <div class="profile-team-modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-team-modal-title">
     <div class="profile-team-modal-header">
       <div>
         <h2 id="profile-team-modal-title" class="profile-team-modal-title"><%= t('users.edit.team_modal.title') %></h2>
-        <p class="profile-team-modal-subtitle"><%= t('users.edit.team_modal.subtitle') %></p>
+        <p class="profile-team-modal-subtitle"><%= can_change_team_role ? t('users.edit.team_modal.subtitle') : t('users.edit.team_modal.member_subtitle') %></p>
       </div>
 
       <button type="button" class="profile-team-modal-close" data-profile-team-modal-close="true" aria-label="<%= t('users.edit.team_modal.close_aria') %>">
@@ -20,7 +22,9 @@
                 <tr>
                   <th><%= t('users.edit.team_modal.team_column') %></th>
                   <th><%= t('users.edit.team_modal.selected_column') %></th>
-                  <th><%= t('users.edit.team_modal.role_column') %></th>
+                  <% if can_change_team_role %>
+                    <th><%= t('users.edit.team_modal.role_column') %></th>
+                  <% end %>
                 </tr>
               </thead>
               <tbody>
@@ -47,28 +51,30 @@
                         data-team-membership-checkbox="true"
                         data-target-select-id="team-role-<%= team.id %>">
                     </td>
-                    <td>
-                      <input type="hidden" name="team_memberships[<%= team.id %>][is_group_mod]" value="0">
-                      <div class="profile-team-role-field">
-                        <select
-                          id="team-role-<%= team.id %>"
-                          name="team_memberships[<%= team.id %>][is_group_mod]"
-                          class="form-select profile-team-role-select"
-                          <%= 'disabled' unless checked %>
-                          <%= 'data-lock-role=true' if creator_membership %>>
-                          <option value="0" <%= 'selected' unless creator_membership || membership&.is_group_mod %>><%= t('teams.memberships.roles.member') %></option>
-                          <option value="1" <%= 'selected' if creator_membership || membership&.is_group_mod %>><%= t('teams.memberships.roles.moderator') %></option>
-                        </select>
+                    <% if can_change_team_role %>
+                      <td>
+                        <input type="hidden" name="team_memberships[<%= team.id %>][is_group_mod]" value="0">
+                        <div class="profile-team-role-field">
+                          <select
+                            id="team-role-<%= team.id %>"
+                            name="team_memberships[<%= team.id %>][is_group_mod]"
+                            class="form-select profile-team-role-select"
+                            <%= 'disabled' unless checked %>
+                            <%= 'data-lock-role=true' if creator_membership %>>
+                            <option value="0" <%= 'selected' unless creator_membership || membership&.is_group_mod %>><%= t('teams.memberships.roles.member') %></option>
+                            <option value="1" <%= 'selected' if creator_membership || membership&.is_group_mod %>><%= t('teams.memberships.roles.moderator') %></option>
+                          </select>
 
-                        <span class="app-dropdown__icon" aria-hidden="true">
-                          <span class="app-dropdown__icon-glyph">
-                            <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
-                              <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
+                          <span class="app-dropdown__icon" aria-hidden="true">
+                            <span class="app-dropdown__icon-glyph">
+                              <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                                <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                              </svg>
+                            </span>
                           </span>
-                        </span>
-                      </div>
-                    </td>
+                        </div>
+                      </td>
+                    <% end %>
                   </tr>
                 <% end %>
               </tbody>

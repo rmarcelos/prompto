@@ -6,6 +6,8 @@ class Comment < ApplicationRecord
   has_many :comment_votes, dependent: :destroy
 
   validates :content, presence: true
+  # Um comentário por pessoa em cada prompt (também no banco, pelo índice único). Desde a T1C, os
+  # comentários de contas excluídas são apagados (Users::Deletion), e o system não herda nenhum.
   validates :creator_id, uniqueness: { scope: :prompt_id }
 
   scope :most_voted_first, -> { order(votes_score: :desc) }

@@ -33,6 +33,8 @@ en:
       messages:
         record_invalid: "Validation failed: %{errors}"
   hello: "Hello world"
+  flashes:
+    forbidden: "You are not allowed to do that."
   devise:
     failure:
       already_authenticated: "You are already signed in."
@@ -390,6 +392,7 @@ en:
           success: "User linked to team successfully."
         update:
           success: "Member profile updated successfully."
+          creator_forbidden: "The team creator is always a moderator: their profile cannot be changed."
         destroy:
           success: "User removed from team successfully."
           creator_forbidden: "The team creator cannot be removed."
@@ -418,6 +421,8 @@ en:
   users:
     resource_name_with_id: "user #%{id}"
     resource_name_with_name: "user %{name}"
+    index:
+      delete_description: "Are you sure you want to delete %{resource_name}? Their private prompts, comments, favorites, votes, uses and team memberships will be deleted. Their public and team prompts, teams, categories and tags stay, with the System user as the author."
     edit:
       title: "Edit user"
       eyebrow: "Profile"
@@ -427,6 +432,7 @@ en:
       error_summary: "The changes could not be saved:"
       role_hint: "Only administrators can change the access role."
       password_hint: "Fill this in only if you want to change the current password."
+      current_password_hint: "Required to change your email or password."
       cancel: "Back to profile"
       profile_button: "Profile"
       team_button: "Teams"
@@ -434,6 +440,7 @@ en:
       team_modal:
         title: "User teams"
         subtitle: "Choose which teams this user belongs to and define the profile inside each one."
+        member_subtitle: "Check the teams you belong to. You join as a member; the moderator profile is granted on the team page by whoever manages it."
         empty_state: "There are no teams yet."
         team_column: "Team"
         selected_column: "Linked"
@@ -464,6 +471,8 @@ en:
         forbidden: "Only administrators can create users."
       update:
         forbidden: "You are not allowed to update this profile."
+      destroy:
+        forbidden: "You are not allowed to delete this user."
       team_memberships:
         success: "User teams updated successfully."
       avatar:
@@ -561,6 +570,11 @@ en:
               invalid_content_type: "must be a PNG or JPG file"
               file_too_large: "must be at most %{size}"
               storage_error: "could not be stored right now"
+            current_password:
+              blank: "is required to change your email or password"
+              invalid: "is incorrect"
     attributes:
       team:
         name: "Name"
+      user:
+        current_password: "Current password"

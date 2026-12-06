@@ -1,4 +1,6 @@
 class Prompts::TeamSync
+  # selected_team_ids: todas as equipes com que o prompt deve ficar, inclusive as que quem salva não pode
+  # escolher (PromptsController#selected_team_ids). As que ficarem de fora são removidas.
   def initialize(prompt:, selected_team_ids:, creator:)
     @prompt = prompt
     @selected_team_ids = selected_team_ids

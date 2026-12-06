@@ -2,7 +2,7 @@ class PromptTeamsController < ApplicationController
   before_action :require_user
   before_action :set_prompt
   before_action :set_prompt_team
-  before_action :authorize_prompt_team_management!
+  before_action -> { authorize! @prompt_team }
 
   def destroy
     if @prompt.visibility == 'team' && @prompt.prompt_teams.count <= 1
@@ -27,11 +27,7 @@ class PromptTeamsController < ApplicationController
     @prompt_team = @prompt.prompt_teams.includes(:team).find_by!(team_id: team.id)
   end
 
-  def authorize_prompt_team_management!
-    return if @prompt.creator_id == current_user&.id
-    return if @prompt_team.team.managed_by?(current_user)
-
-    flash[:error] = t('prompts.team_shares.flashes.destroy.forbidden')
-    redirect_to prompt_path(@prompt)
+  def forbidden_redirect
+    redirect_to prompt_path(@prompt), flash: { error: t("prompts.team_shares.flashes.destroy.forbidden") }
   end
 end

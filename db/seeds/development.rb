@@ -2,9 +2,12 @@
 # Idempotente: bin/rails db:seed pode rodar quantas vezes for preciso.
 password = "prompto-dev-123"
 
-# O system só recebe a autoria de prompts e comentários de contas excluídas:
-# papel user, senha aleatória que ninguém conhece e nenhuma equipe.
-system_user = User.find_or_initialize_by(email: "system@app.local")
+# O system só herda o que fica de contas excluídas: os prompts públicos e de equipe, as equipes,
+# categorias, etiquetas e compartilhamentos que elas criaram, e a edição do que elas editaram (os
+# prompts privados e os comentários delas são apagados). Papel user, senha aleatória que ninguém
+# conhece e nenhuma equipe.
+# Só o User.system_user grava o e-mail dele (User::SYSTEM_EMAIL é reservado).
+system_user = User.system_user
 system_user.update!(name: "System", role: "user", password: SecureRandom.base58(24))
 system_user.team_users.destroy_all
 

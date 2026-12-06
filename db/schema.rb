@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_14_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -233,7 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_14_000100) do
   add_foreign_key "prompt_usages", "prompts"
   add_foreign_key "prompt_usages", "users"
   add_foreign_key "prompts", "categories"
-  add_foreign_key "prompts", "comments", column: "pinned_comment_id"
+  add_foreign_key "prompts", "comments", column: "pinned_comment_id", on_delete: :nullify
   add_foreign_key "prompts", "users", column: "creator_id"
   add_foreign_key "prompts", "users", column: "updater_id"
   add_foreign_key "tags", "users", column: "creator_id"

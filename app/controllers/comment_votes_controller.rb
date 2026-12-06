@@ -2,6 +2,7 @@ class CommentVotesController < ApplicationController
   before_action :require_user
   before_action :set_prompt
   before_action :set_comment
+  before_action -> { authorize! @comment, :vote? }
 
   def create
     vote = @comment.comment_votes.find_or_initialize_by(user: current_user)

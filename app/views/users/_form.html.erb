@@ -61,7 +61,7 @@
             </div>
         </div>
 
-        <% if current_user.admin? %>
+        <% if policy(@user).change_role? %>
         
             <div class="col-12">
                 <%= form.label :role, class: "form-label fw-bold" %>
@@ -84,20 +84,34 @@
             <div class="col-6">
                 <div class="mb-3">
                     <%= form.label :password, class: 'form-label fw-semibold' %>
-                    <%= form.text_field :password, class: 'form-control', required: !@user.persisted? %>
+                    <%= form.password_field :password, class: 'form-control', autocomplete: 'new-password', required: !@user.persisted? %>
                 </div>
             </div>
 
             <div class="col-6">
                 <div class="mb-3">
                     <%= form.label :password_confirmation, class: 'form-label fw-semibold' %>
-                    <%= form.text_field :password_confirmation, class: 'form-control', required: !@user.persisted? %>
+                    <%= form.password_field :password_confirmation, class: 'form-control', autocomplete: 'new-password', required: !@user.persisted? %>
                 </div>
             </div>
         </div>
 
+        <%# S13: no próprio perfil, trocar o e-mail ou a senha pede a senha atual. %>
+        <% if policy(@user).require_current_password? %>
+            <div class="row">
+                <div class="col-6">
+                    <div class="mb-3">
+                        <%= form.label :current_password, class: 'form-label fw-semibold' %>
+                        <%= form.password_field :current_password, class: 'form-control', autocomplete: 'current-password' %>
+                        <div class="form-text"><%= t('users.edit.current_password_hint') %></div>
+                    </div>
+                </div>
+            </div>
+        <% end %>
+
         <div class="d-flex gap-2">
-            <%= link_to t('common.cancel'), users_path, class: cancel_class, data: { turbo_prefetch: false } %>
+            <%# Editar (dono ou admin) volta para o perfil; /users é só para admin, que é quem cadastra (S2). %>
+            <%= link_to t('common.cancel'), @user.persisted? ? user_path(@user) : users_path, class: cancel_class, data: { turbo_prefetch: false } %>
             <%= form.submit( 
                     @user.persisted? ? t('users.edit.submit') : t('users.new.submit'),
                     class: submit_class

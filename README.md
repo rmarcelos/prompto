@@ -6,7 +6,7 @@ Aplicação Rails 8 com Propshaft, Turbo, Vue 3 via CDN, PostgreSQL e ActiveStor
 
 - Ruby conforme [.ruby-version](.ruby-version)
 - PostgreSQL 17+
-- libvips
+- libvips 8.13+
 - Docker com o Compose v2 (`docker compose`) para execução containerizada
 
 ## Windows e fim de linha
@@ -65,6 +65,8 @@ Na subida, o serviço `web`:
 
 Depois de mudar o `Gemfile.lock`, rode `docker compose run --rm web bundle install` (ou um `docker compose up`) antes de outros `docker compose run`; senão eles param com "Could not find gem".
 
+A versão do Ruby fica em quatro lugares, que mudam juntos: `.ruby-version`, a linha `ruby` do `Gemfile`, o `ARG RUBY_VERSION` do `Dockerfile` e o `RUBY VERSION` do `Gemfile.lock`. O lock só muda com `bundle update --ruby`, porque o Bundler 2.4.10 não atualiza o `RUBY VERSION` de nenhum outro jeito. Para trocar a versão, edite os três primeiros, rode `docker compose build web` e depois `docker compose run --rm web bundle update --ruby`. Sempre que a versão mudar (por você ou num pull), rode `docker compose build web` antes de qualquer `docker compose run` e antes de um `docker compose up` sem `--build`: com a imagem antiga, eles param com "Your Ruby version is ..., but your Gemfile specified ...". Numa troca de patch dentro da mesma série (3.4.x → 3.4.y), as gems do volume `bundle_cache` continuam valendo e não precisam ser reinstaladas.
+
 Quando os dois bancos já têm schema, o `db:prepare` só roda as migrações. Para refazer os dados de exemplo:
 
 ```sh
@@ -102,7 +104,7 @@ docker compose run --rm web bin/bundler-audit
 
 O banco de teste não recebe seed: os testes usam fixtures.
 
-O `bin/brakeman` (o mesmo do CI) roda com `--ensure-latest`. Se ele sair com código 5 e a mensagem "is not the latest version", a análise não rodou: atualize a gem (`bundle update brakeman`); enquanto isso, use `docker compose run --rm web bundle exec brakeman --no-pager`.
+O `bin/brakeman` (o mesmo do CI) roda com `--ensure-latest`: quando sai uma versão nova do Brakeman, ele para com código 5 e a mensagem "is not the latest version", sem analisar nada. Nesse caso, atualize a gem (`docker compose run --rm web bundle update --conservative brakeman`, que só muda o `Gemfile.lock`) e, até a atualização entrar, use `docker compose run --rm web bundle exec brakeman --no-pager`. Código 3 é outra coisa: a análise rodou e achou avisos.
 
 ## Seeds
 
@@ -119,7 +121,7 @@ O seed de desenvolvimento cria estas contas, todas com a senha `prompto-dev-123`
 | `user@prompto.local` | user |
 | `ana@`, `bruno@`, `carla@`, `diego@`, `elisa@` e `fabio@prompto.local` | user (autores e favoritos do ranking) |
 
-Ele também cria categorias, etiquetas, equipes, prompts, comentários e favoritos de exemplo. O usuário `system@app.local` (papel user) só existe para receber a autoria de prompts e comentários de contas excluídas: a senha dele é aleatória e ninguém faz login com ele.
+Ele também cria categorias, etiquetas, equipes, prompts, comentários e favoritos de exemplo. O usuário `system@app.local` (papel user) só existe para herdar o que fica de contas excluídas: os prompts públicos e de equipe, as equipes, categorias, etiquetas e compartilhamentos que elas criaram, e a edição do que elas editaram. Os prompts privados e os comentários delas são apagados. A senha dele é aleatória e ninguém faz login com ele.
 
 ### Produção
 
