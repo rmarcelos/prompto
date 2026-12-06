@@ -171,7 +171,9 @@ class UsersController < ApplicationController
   end
 
   def set_profile_overview_stats
-    created_prompts_scope = profile_created_prompts_scope
+    # T28: para quem não é dono nem admin, o escopo vem de `visible_to`, que tem `distinct`. Somar direto
+    # nele vira SUM(DISTINCT ...) e junta prompts com o mesmo número; pelo id, cada prompt entra uma vez.
+    created_prompts_scope = Prompt.where(id: profile_created_prompts_scope.select(:id))
     @created_prompts_count = created_prompts_scope.count
     @created_prompts_uses_count = created_prompts_scope.sum(:uses_count)
     @created_prompts_favorites_count = created_prompts_scope.sum(:favorites_count)
