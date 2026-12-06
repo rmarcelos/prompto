@@ -17,6 +17,31 @@ class TeamPolicyTest < PolicyTestCase
     add_actor(:gestor_de_outra, other_manager)
   end
 
+  # D6: /teams é aberto a qualquer logado; quem cria a equipe vira o gestor dela.
+  test "ações sem registro: listar e criar equipes" do
+    assert_permissions %i[index? new? create?],
+      visitante:       [ false, false, false ],
+      comum:           [ true,  true,  true  ],
+      moderador:       [ true,  true,  true  ],
+      admin:           [ true,  true,  true  ] do |role|
+      TeamPolicy.new(actor(role), Team)
+    end
+  end
+
+  # D6 e S11: qualquer logado vê a equipe e os membros, mas os e-mails só aparecem para quem a gerencia.
+  test "ver a equipe: qualquer logado; ver os e-mails dos membros: só o gestor dela e o admin" do
+    assert_permissions %i[show? view_member_emails?],
+      visitante:       [ false, false ],
+      comum:           [ true,  false ],
+      moderador:       [ true,  false ],
+      admin:           [ true,  true  ],
+      membro:          [ true,  false ],
+      gestor:          [ true,  true  ],
+      gestor_de_outra: [ true,  false ] do |role|
+      TeamPolicy.new(actor(role), @team)
+    end
+  end
+
   # Moderador (papel global) não gerencia equipes: gestor é o admin ou quem tem is_group_mod na equipe.
   test "gerenciar a equipe: só o gestor dela e o admin" do
     assert_permissions %i[manage? edit? update? destroy? manage_members?],

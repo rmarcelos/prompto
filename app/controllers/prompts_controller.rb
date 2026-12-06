@@ -4,7 +4,7 @@ class PromptsController < ApplicationController
     before_action :require_user, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
     before_action :set_instance, only: [ :new ]
     before_action :set_prompt, only: [ :show, :edit, :update, :destroy ]
-    before_action -> { authorize! @prompt }, only: [ :edit, :update, :destroy ]
+    before_action -> { authorize!(@prompt || Prompt) }
     before_action :set_categories, only: [ :index, :show, :new, :create, :edit, :update ]
     before_action :set_prompt_permissions, only: [ :new, :show, :create, :edit, :update ]
     before_action :set_comments_context, only: [ :new, :show, :create, :edit, :update ]
@@ -97,7 +97,11 @@ class PromptsController < ApplicationController
         Prompt.visible_to(current_user)
     end
 
+    # Editar e excluir voltam para o prompt. Listar, ver e criar: o padrão (voltar para o próprio prompt
+    # negado seria um laço).
     def forbidden_redirect
+        return super unless action_name.in?(%w[edit update destroy])
+
         message = action_name == "destroy" ? t("prompts.flashes.destroy.forbidden") : t("prompts.flashes.update.forbidden")
         redirect_to prompt_path(@prompt), flash: { error: message }
     end

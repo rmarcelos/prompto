@@ -90,17 +90,18 @@ class UsersDestroyTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{user_path(system_user)}']", 0
   end
 
-  # Quando a T13 fechar /users para quem não é admin (S2), este teste passa a ver o redirecionamento.
-  test "usuário comum não vê Excluir em /users" do
-    regular = create_user("user", "comum")
-    target = create_user("user", "alvo")
-    sign_in regular
+  # O botão Excluir só existe na lista de usuários, e a lista é só para admin (T13, S2): comum e moderador
+  # nem chegam a ela. Mesmo forjando o DELETE, a exclusão é barrada (primeiro teste deste arquivo).
+  test "quem não é admin não vê Excluir: é redirecionado de /users" do
+    [ create_user("user", "comum"), create_user("moderator", "moderador") ].each do |viewer|
+      sign_in viewer
 
-    get users_path
+      get users_path
 
-    assert_response :success
-    assert_select "form[action='#{user_path(target)}']", 0
-    assert_select "[data-delete-modal-open]", 0
+      assert_redirected_to root_path
+      assert_equal I18n.t("flashes.forbidden"), flash[:error]
+      sign_out viewer
+    end
   end
 
   # A política só vê o estado de quando a requisição começou. Se outro admin for excluído no meio do

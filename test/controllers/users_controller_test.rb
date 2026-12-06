@@ -15,7 +15,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
     get new_user_path
 
-    assert_redirected_to users_path
+    # /users também é só para admin (T13, S2): o barrado volta para a página anterior ou o início.
+    assert_redirected_to root_path
     assert_equal I18n.t("users.flashes.create.forbidden"), flash[:error]
   end
 
@@ -42,7 +43,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to users_path
+    assert_redirected_to root_path
     assert_equal I18n.t("users.flashes.create.forbidden"), flash[:error]
   end
 
@@ -75,10 +76,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index paginates users with navigation controls" do
+    # A lista é só para admin (T13, S2).
     viewer = User.create!(
       email: "users-pagination-viewer-#{SecureRandom.hex(4)}@example.com",
       name: "Users Pagination Viewer",
-      role: "user",
+      role: "admin",
       password: "123456",
       password_confirmation: "123456"
     )
@@ -111,10 +113,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index renders user name as profile link" do
+    # A lista é só para admin (T13, S2).
     viewer = User.create!(
       email: "users-index-viewer-#{SecureRandom.hex(4)}@example.com",
       name: "Users Index Viewer",
-      role: "user",
+      role: "admin",
       password: "123456",
       password_confirmation: "123456"
     )

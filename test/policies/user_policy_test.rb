@@ -6,11 +6,12 @@ class UserPolicyTest < PolicyTestCase
     add_actor(:dono_do_perfil, @profile)
   end
 
+  # S2 (D6): a lista de usuários mostra o e-mail e o papel de todos, então é só para admin.
   test "ações sem registro: lista e cadastro de usuários" do
     assert_permissions %i[index? new? create? change_role?],
       visitante:      [ false, false, false, false ],
-      comum:          [ true,  false, false, false ],
-      moderador:      [ true,  false, false, false ],
+      comum:          [ false, false, false, false ],
+      moderador:      [ false, false, false, false ],
       admin:          [ true,  true,  true,  true  ] do |role|
       UserPolicy.new(actor(role), User)
     end

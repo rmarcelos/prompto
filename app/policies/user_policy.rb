@@ -1,5 +1,6 @@
 class UserPolicy < ApplicationPolicy
-  def index? = signed_in?
+  # S2 (D6): a lista mostra o e-mail e o papel de todos, então é só para admin. O perfil é aberto.
+  def index? = admin?
   def show? = signed_in?
   def create? = admin?
   def update? = admin? || owner?

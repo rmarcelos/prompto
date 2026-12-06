@@ -176,12 +176,15 @@
             <span><%= t('layouts.header.prompts') %></span>
           <% end %>
 
-          <% if current_user.admin? %>
+          <% if policy(User).index? %>
             <%= link_to users_path, class: "app-header__nav-link #{'is-active' if current_page?(users_path)}" do %>
               <i class="bi bi-people"></i>
               <span><%= t('layouts.header.users') %></span>
             <% end %>
+          <% end %>
 
+          <%# Equipes: o menu continua só para admin; a T24 mostra para todos (D6: /teams é aberto). %>
+          <% if current_user.admin? %>
             <%= link_to teams_path, class: "app-header__nav-link #{'is-active' if current_page?(teams_path)}" do %>
               <i class="bi bi-diagram-3"></i>
               <span><%= t('layouts.header.teams') %></span>

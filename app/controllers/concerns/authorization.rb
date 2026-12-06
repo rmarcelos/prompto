@@ -32,7 +32,17 @@ module Authorization
 
   # Padrão: volta para a página anterior (ou o início) com o aviso. O controller sobrescreve quando
   # o recurso tem uma página melhor para voltar ou uma mensagem própria.
-  def forbidden_redirect
-    redirect_back_or_to root_path, flash: { error: t("flashes.forbidden") }
+  # Se a página anterior é a própria página negada (ex.: paginação de uma lista que a pessoa deixou de
+  # poder ver), voltar para ela seria um laço de redirecionamento: vai para o início.
+  def forbidden_redirect(message = t("flashes.forbidden"))
+    return redirect_to(root_path, flash: { error: message }) if referer_is_current_page?
+
+    redirect_back_or_to root_path, flash: { error: message }
+  end
+
+  def referer_is_current_page?
+    URI.parse(request.referer.to_s).path == request.path
+  rescue URI::Error
+    false
   end
 end

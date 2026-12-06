@@ -267,13 +267,16 @@ class UsersController < ApplicationController
     @can_view_profile_activity ? %w[created favorited commented] : %w[created]
   end
 
-  # Sem @user, hoje só o cadastro (new/create) é negado.
+  # Lista e cadastro (só admin): o padrão (página anterior ou início), porque /users também está fechado
+  # para quem foi barrado e mandar para lá seria um laço. Perfil de alguém: volta para o perfil, que
+  # qualquer logado vê.
   def forbidden_redirect
-    if @user
+    case action_name
+    when "index" then super
+    when "new", "create" then super(t("users.flashes.create.forbidden"))
+    else
       message_scope = action_name == "destroy" ? "destroy" : "update"
       redirect_to user_path(@user), flash: { error: t("users.flashes.#{message_scope}.forbidden") }
-    else
-      redirect_to users_path, flash: { error: t("users.flashes.create.forbidden") }
     end
   end
 

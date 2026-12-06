@@ -63,6 +63,14 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
     assert_redirected_to "http://www.example.com/"
   end
 
+  test "HTML: página anterior igual à página negada vai para o início, sem laço" do
+    sign_in @user
+    get "/probe?page=2", headers: { "HTTP_REFERER" => "http://www.example.com/probe?page=1" }
+
+    assert_redirected_to "http://www.example.com/"
+    assert_equal I18n.t("flashes.forbidden"), flash[:error]
+  end
+
   test "JSON: quem não pode recebe 403" do
     sign_in @user
     get "/probe", as: :json

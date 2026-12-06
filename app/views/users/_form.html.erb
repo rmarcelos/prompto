@@ -97,7 +97,8 @@
         </div>
 
         <div class="d-flex gap-2">
-            <%= link_to t('common.cancel'), users_path, class: cancel_class, data: { turbo_prefetch: false } %>
+            <%# Editar (dono ou admin) volta para o perfil; /users é só para admin, que é quem cadastra (S2). %>
+            <%= link_to t('common.cancel'), @user.persisted? ? user_path(@user) : users_path, class: cancel_class, data: { turbo_prefetch: false } %>
             <%= form.submit( 
                     @user.persisted? ? t('users.edit.submit') : t('users.new.submit'),
                     class: submit_class
