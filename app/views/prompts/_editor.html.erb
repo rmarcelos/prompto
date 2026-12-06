@@ -258,7 +258,7 @@
                     <div class="prompt-team-shares-list">
                         <% @prompt_team_shares.each do |prompt_team| %>
                             <%# O autor remove equipes desmarcando no modal de equipes e salvando; o botão aqui é de quem gerencia a equipe sem ser o autor. %>
-                            <% removable_by_current_user = !@can_edit_fields && prompt_team.team.managed_by?(current_user) %>
+                            <% removable_by_current_user = !@can_edit_fields && policy(prompt_team).destroy? %>
                             <% last_team_share = @prompt_team_shares.size == 1 %>
 
                             <div class="prompt-team-share-item">

@@ -4,7 +4,7 @@ class PromptsController < ApplicationController
     before_action :require_user, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
     before_action :set_instance, only: [ :new ]
     before_action :set_prompt, only: [ :show, :edit, :update, :destroy ]
-    before_action :authorize_prompt_edit!, only: [ :edit, :update ]
+    before_action -> { authorize! @prompt }, only: [ :edit, :update, :destroy ]
     before_action :set_categories, only: [ :index, :show, :new, :create, :edit, :update ]
     before_action :set_prompt_permissions, only: [ :new, :show, :create, :edit, :update ]
     before_action :set_comments_context, only: [ :new, :show, :create, :edit, :update ]
@@ -76,12 +76,6 @@ class PromptsController < ApplicationController
     end
 
     def destroy
-        unless @prompt.destroyable_by?(current_user)
-            flash[:error] = t("prompts.flashes.destroy.forbidden")
-            redirect_to prompt_path(@prompt)
-            return
-        end
-
         @prompt.destroy
         flash[:success] = t("prompts.flashes.destroy.success")
         redirect_to prompts_path
@@ -98,16 +92,14 @@ class PromptsController < ApplicationController
     end
 
     def prompt_lookup_scope
-        return Prompt.all if action_name == "destroy" && current_user.moderator?
+        return Prompt.all if action_name == "destroy" && policy(Prompt).destroy_any?
 
         Prompt.visible_to(current_user)
     end
 
-    def authorize_prompt_edit!
-        return if @prompt.editable_by?(current_user)
-
-        flash[:error] = t("prompts.flashes.update.forbidden")
-        redirect_to prompt_path(@prompt)
+    def forbidden_redirect
+        message = action_name == "destroy" ? t("prompts.flashes.destroy.forbidden") : t("prompts.flashes.update.forbidden")
+        redirect_to prompt_path(@prompt), flash: { error: message }
     end
 
     def set_categories
@@ -155,10 +147,11 @@ class PromptsController < ApplicationController
 
     def set_prompt_permissions
         prompt = @prompt || Prompt.new
+        prompt_policy = policy(prompt)
 
-        @can_edit_fields = prompt.new_record? || prompt.editable_by?(current_user)
-        @is_prompt_author = prompt.new_record? || (prompt.persisted? && prompt.editable_by?(current_user))
-        @can_destroy_prompt = prompt.persisted? && prompt.destroyable_by?(current_user)
+        @can_edit_fields = prompt.new_record? || prompt_policy.update?
+        @is_prompt_author = @can_edit_fields
+        @can_destroy_prompt = prompt.persisted? && prompt_policy.destroy?
     end
 
     def set_comments_context
@@ -184,7 +177,7 @@ class PromptsController < ApplicationController
     end
 
     def set_favorite_state
-        @can_toggle_favorite = @prompt.persisted? && @prompt.favoritable_by?(current_user)
+        @can_toggle_favorite = @prompt.persisted? && policy(@prompt).favorite?
         @has_favorited = @prompt.persisted? && @prompt.favorite_active_for?(current_user)
     end
 

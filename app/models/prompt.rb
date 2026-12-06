@@ -68,24 +68,6 @@ class Prompt < ApplicationRecord
         creator_id == user.id || favorited_by?(user)
     end
 
-    def favoritable_by?(user)
-        return false if user.blank?
-
-        creator_id != user.id
-    end
-
-    def editable_by?(user)
-        return false if user.blank?
-
-        creator_id == user.id
-    end
-
-    def destroyable_by?(user)
-        return false if user.blank?
-
-        editable_by?(user) || user.admin? || user.moderator?
-    end
-
     private
 
     def tags_within_limit

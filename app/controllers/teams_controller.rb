@@ -3,7 +3,7 @@ class TeamsController < ApplicationController
 
   before_action :require_user
   before_action :set_team, only: [:show, :edit, :update, :destroy]
-  before_action :authorize_team_management!, only: [:edit, :update, :destroy]
+  before_action -> { authorize! @team }, only: [ :edit, :update, :destroy ]
   before_action :set_team_context, only: [:show, :update]
 
   def index
@@ -68,16 +68,13 @@ class TeamsController < ApplicationController
     params.require(:team).permit(:name)
   end
 
-  def authorize_team_management!
-    return if @team.managed_by?(current_user)
-
-    flash[:error] = t('teams.flashes.update.forbidden')
-    redirect_to team_path(@team)
+  def forbidden_redirect
+    redirect_to team_path(@team), flash: { error: t("teams.flashes.update.forbidden") }
   end
 
   def set_team_context
     @team_memberships = @team.team_users.includes(:user).joins(:user).order('users.name')
     @available_users = User.where.not(id: @team.user_ids).order(:name)
-    @can_manage_team = @team.managed_by?(current_user)
+    @can_manage_team = policy(@team).manage?
   end
 end

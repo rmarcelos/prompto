@@ -3,7 +3,7 @@
 <% likes_count = prompt.favorites_count.to_i %>
 <% likes_count_label = likes_count >= 99 ? "+99" : likes_count.to_s %>
 <% favorite_toggle_enabled = local_assigns.fetch(:favorite_toggle_enabled, false) %>
-<% can_toggle_favorite = favorite_toggle_enabled && prompt.favoritable_by?(current_user) %>
+<% can_toggle_favorite = favorite_toggle_enabled && policy(prompt).favorite? %>
 <% favorite_return_to = local_assigns.fetch(:favorite_return_to, request.fullpath) %>
 <% has_favorited = prompt.favorite_active_for?(current_user) %>
 <% author_name = if prompt.creator_id == current_user&.id

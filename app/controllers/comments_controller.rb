@@ -4,6 +4,7 @@ class CommentsController < ApplicationController
 
   def create
     @comment = @prompt.comments.build(comment_params)
+    authorize! @comment
     @comment.creator = current_user
     @comment.updater = current_user
 

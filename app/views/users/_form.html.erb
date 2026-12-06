@@ -61,7 +61,7 @@
             </div>
         </div>
 
-        <% if current_user.admin? %>
+        <% if policy(@user).change_role? %>
         
             <div class="col-12">
                 <%= form.label :role, class: "form-label fw-bold" %>

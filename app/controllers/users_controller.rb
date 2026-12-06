@@ -5,12 +5,10 @@ class UsersController < ApplicationController
   # Por isso index não deve ser listada aqui.
 
   before_action :require_user, only: [ :index, :show, :new, :create, :edit, :update, :destroy, :avatar, :destroy_avatar, :team_memberships ]
-  before_action :authorize_user_creation!, only: [ :new, :create ]
   before_action :set_user, only: [ :show, :edit, :update, :destroy, :avatar, :destroy_avatar, :team_memberships ]
+  before_action -> { authorize!(@user || User) }, except: :home
   before_action :set_profile_activity_visibility, only: [ :show, :edit, :update ]
-  before_action :authorize_profile_owner!, only: [ :edit, :update, :team_memberships ]
   before_action :set_profile_overview_stats, only: [ :show, :edit, :update ]
-  before_action :authorize_avatar_owner!, only: [ :avatar, :destroy_avatar ]
   before_action :set_team_membership_options, only: [ :edit, :update, :team_memberships ]
 
   def home
@@ -142,7 +140,7 @@ class UsersController < ApplicationController
     permitted_attributes = [ :email, :name, :password, :password_confirmation, :avatar_upload ]
     
     # adiciona um atributo a uma lista apenas quando uma condição for verdadeira.
-    permitted_attributes << :role if current_user.admin?
+    permitted_attributes << :role if policy(@user || User).change_role?
 
     attributes = params.require(:user).permit(permitted_attributes)
 
@@ -155,7 +153,7 @@ class UsersController < ApplicationController
   end
 
   def set_profile_activity_visibility
-    @can_view_profile_activity = can_view_profile_activity?
+    @can_view_profile_activity = policy(@user).view_activity?
   end
 
   def set_profile_overview_stats
@@ -264,29 +262,13 @@ class UsersController < ApplicationController
     @can_view_profile_activity ? %w[created favorited commented] : %w[created]
   end
 
-  def can_view_profile_activity?
-    current_user == @user || current_user.admin?
-  end
-
-  def authorize_profile_owner!
-    return if current_user == @user || current_user.admin?
-
-    flash[:error] = t("users.flashes.update.forbidden")
-    redirect_to user_path(@user)
-  end
-
-  def authorize_user_creation!
-    return if current_user.admin?
-
-    flash[:error] = t("users.flashes.create.forbidden")
-    redirect_to users_path
-  end
-
-  def authorize_avatar_owner!
-    return if current_user == @user
-
-    flash[:error] = t("users.flashes.update.forbidden")
-    redirect_to user_path(@user)
+  # Sem @user, hoje só o cadastro (new/create) é negado.
+  def forbidden_redirect
+    if @user
+      redirect_to user_path(@user), flash: { error: t("users.flashes.update.forbidden") }
+    else
+      redirect_to users_path, flash: { error: t("users.flashes.create.forbidden") }
+    end
   end
 
   def set_team_membership_options

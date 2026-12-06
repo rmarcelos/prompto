@@ -44,7 +44,7 @@
             <h1 class="h3 mb-0"><%= t('users.index.title') %></h1>
         </div>
 
-        <% if current_user.admin? %>
+        <% if policy(User).create? %>
             <%= link_to t('users.index.new_button'), new_user_path, class: 'btn btn-dark rounded-pill px-4' %>
         <% end %>
     </div>

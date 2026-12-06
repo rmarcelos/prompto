@@ -10,10 +10,4 @@ class Team < ApplicationRecord
   has_many :users, through: :team_users
 
   validates :name, presence: true, uniqueness: true
-
-  def managed_by?(user)
-    return false if user.blank?
-
-    user.admin? || team_users.exists?(user_id: user.id, is_group_mod: true)
-  end
 end

@@ -1,7 +1,7 @@
 class TeamUsersController < ApplicationController
   before_action :require_user
   before_action :set_team
-  before_action :authorize_team_management!
+  before_action -> { authorize! @team, :manage_members? }
   before_action :set_team_user, only: [:update, :destroy]
 
   def create
@@ -50,11 +50,8 @@ class TeamUsersController < ApplicationController
     @team_user = @team.team_users.find_by!(user_id: user.id)
   end
 
-  def authorize_team_management!
-    return if @team.managed_by?(current_user)
-
-    flash[:error] = t('teams.flashes.update.forbidden')
-    redirect_to team_path(@team)
+  def forbidden_redirect
+    redirect_to team_path(@team), flash: { error: t("teams.flashes.update.forbidden") }
   end
 
   def membership_params

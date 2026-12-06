@@ -69,6 +69,7 @@ pt-BR:
   flashes:
     require_user: "Você deve estar logado para executar esta ação."
     record_not_found: "Registro não encontrado."
+    forbidden: "Você não tem permissão para fazer isso."
   devise:
     failure:
       already_authenticated: "Você já está logado."

@@ -248,7 +248,7 @@
     
     <div class="profile-edit-shell">
         
-        <%= render 'profile_overview', user: @user, prompt_count: @created_prompts_count, favorite_count: @created_prompts_favorites_count, uses_count: @created_prompts_uses_count, editable_avatar: current_user == @user, card_class: 'mb-3' %>
+        <%= render 'profile_overview', user: @user, prompt_count: @created_prompts_count, favorite_count: @created_prompts_favorites_count, uses_count: @created_prompts_uses_count, editable_avatar: policy(@user).avatar?, card_class: 'mb-3' %>
 
         <div class="profile-edit-toolbar">
             <%= link_to t('users.edit.profile_button'), user_path(@user), class: 'btn profile-edit-cancel' %>
