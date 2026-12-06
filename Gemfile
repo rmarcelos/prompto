@@ -2,7 +2,7 @@ source "https://rubygems.org"
 ruby "3.4.8"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 8.1.3"
+gem "rails", "~> 8.1.4"
 gem "uuid7", "~> 0.2.0"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
@@ -36,7 +36,10 @@ gem "bootsnap", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.3"
+# Desde a 2.0, o image_processing não traz o ruby-vips: o app declara a gem do processador
+# (vips, o padrão do Rails). O Active Storage exige ruby-vips 2.2.1+ e libvips 8.13+.
+gem "ruby-vips", "~> 2.3"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

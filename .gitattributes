@@ -8,6 +8,8 @@
 *.png binary
 *.jpg binary
 *.ico binary
+*.woff binary
+*.woff2 binary
 
 # Mark the database schema as having been generated.
 db/schema.rb linguist-generated

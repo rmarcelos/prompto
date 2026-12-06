@@ -6,7 +6,7 @@ Aplicação Rails 8 com Propshaft, Turbo, Vue 3 via CDN, PostgreSQL e ActiveStor
 
 - Ruby conforme [.ruby-version](.ruby-version)
 - PostgreSQL 17+
-- libvips
+- libvips 8.13+
 - Docker com o Compose v2 (`docker compose`) para execução containerizada
 
 ## Windows e fim de linha
@@ -102,7 +102,7 @@ docker compose run --rm web bin/bundler-audit
 
 O banco de teste não recebe seed: os testes usam fixtures.
 
-O `bin/brakeman` (o mesmo do CI) roda com `--ensure-latest`. Se ele sair com código 5 e a mensagem "is not the latest version", a análise não rodou: atualize a gem (`bundle update brakeman`); enquanto isso, use `docker compose run --rm web bundle exec brakeman --no-pager`.
+O `bin/brakeman` (o mesmo do CI) roda com `--ensure-latest`: quando sai uma versão nova do Brakeman, ele para com código 5 e a mensagem "is not the latest version", sem analisar nada. Nesse caso, atualize a gem (`docker compose run --rm web bundle update --conservative brakeman`, que só muda o `Gemfile.lock`) e, até a atualização entrar, use `docker compose run --rm web bundle exec brakeman --no-pager`. Código 3 é outra coisa: a análise rodou e achou avisos.
 
 ## Seeds
 
