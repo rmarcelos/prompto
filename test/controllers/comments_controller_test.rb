@@ -7,7 +7,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Comment Json #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt commentado json", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: commenter.email, password: "123456" } }
+    sign_in commenter
 
     assert_difference("Comment.count", 1) do
       post prompt_comments_path(prompt), params: { comment: { content: "Primeiro comentário async" } }, as: :json
@@ -25,7 +25,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Comment #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt commentado", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: commenter.email, password: "123456" } }
+    sign_in commenter
 
     assert_difference("Comment.count", 1) do
       post prompt_comments_path(prompt), params: { comment: { content: "Primeiro comentário" } }
@@ -41,7 +41,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     category = Category.create!(name: "Categoria Comment Private #{SecureRandom.hex(4)}", color: "#334455", creator: author, updater: author)
     prompt = Prompt.create!(title: "Prompt comentario privado", description: "Descricao", content: "Conteudo", category: category, visibility: "private", is_anonymous: false, creator: author, updater: author)
 
-    post login_path, params: { session: { email: commenter.email, password: "123456" } }
+    sign_in commenter
 
     assert_no_difference("Comment.count") do
       post prompt_comments_path(prompt), params: { comment: { content: "Comentário indevido" } }
@@ -58,7 +58,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     prompt = Prompt.create!(title: "Prompt unico comentario", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
     Comment.create!(prompt: prompt, creator: commenter, updater: commenter, content: "Comentário inicial")
 
-    post login_path, params: { session: { email: commenter.email, password: "123456" } }
+    sign_in commenter
 
     assert_no_difference("Comment.count") do
       post prompt_comments_path(prompt), params: { comment: { content: "Tentativa de segundo comentário" } }

@@ -37,7 +37,7 @@ class HelpPageTest < ActionDispatch::IntegrationTest
     HelpBlock.delete_all
     admin = User.create!(email: "help-locale-admin@example.com", name: "Help Locale Admin", role: "admin", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
     get help_path(edit: true, help_locale: "en")
 
     assert_response :success
@@ -54,7 +54,7 @@ class HelpPageTest < ActionDispatch::IntegrationTest
     HelpBlock.bootstrap_defaults!(locale: "pt-BR")
     admin = User.create!(email: "help-locale-publish-admin@example.com", name: "Help Locale Publish Admin", role: "admin", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
     get help_path(edit: true, help_locale: "en")
 
     source = HelpBlock.for_locale("en").find_by!(row_start: 1, column_start: 1)
@@ -83,7 +83,7 @@ class HelpPageTest < ActionDispatch::IntegrationTest
   test "admin can save a draft without changing the published guide" do
     admin = User.create!(email: "help-draft-admin@example.com", name: "Help Draft Admin", role: "admin", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
     get help_path
 
     source = HelpBlock.find_by!(row_start: 3, column_start: 1)
@@ -111,7 +111,7 @@ class HelpPageTest < ActionDispatch::IntegrationTest
   test "admin can publish the saved draft" do
     admin = User.create!(email: "help-publish-admin@example.com", name: "Help Publish Admin", role: "admin", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
     get help_path
 
     source = HelpBlock.find_by!(row_start: 3, column_start: 1)
@@ -151,7 +151,7 @@ class HelpPageTest < ActionDispatch::IntegrationTest
   test "admin can create update and destroy help blocks" do
     admin = User.create!(email: "help-admin@example.com", name: "Help Admin", role: "admin", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
     get help_path
     assert_includes response.body, I18n.t("help.show.editor.edit")
     assert_not_includes response.body, I18n.t("help.show.editor.create")
@@ -239,7 +239,7 @@ class HelpPageTest < ActionDispatch::IntegrationTest
   test "admin can swap help block positions through update" do
     admin = User.create!(email: "help-swap-admin@example.com", name: "Help Swap Admin", role: "admin", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
     get help_path
 
     source = HelpBlock.find_by!(row_start: 3, column_start: 1)
@@ -267,7 +267,7 @@ class HelpPageTest < ActionDispatch::IntegrationTest
   test "regular user cannot edit help blocks" do
     user = User.create!(email: "help-user@example.com", name: "Help User", role: "user", password: "123456", password_confirmation: "123456")
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
     get help_path
     assert_not_includes response.body, I18n.t("help.show.editor.create")
 

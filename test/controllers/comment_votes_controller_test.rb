@@ -4,7 +4,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
   test "create returns updated comments section html for json requests" do
     prompt, comment, voter = build_prompt_comment_and_voter
 
-    post login_path, params: { session: { email: voter.email, password: "123456" } }
+    sign_in voter
 
     assert_difference("CommentVote.count", 1) do
       post prompt_comment_vote_path(prompt, comment), params: { value: 1 }, as: :json
@@ -19,7 +19,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
   test "create registers an upvote for a prompt comment" do
     prompt, comment, voter = build_prompt_comment_and_voter
 
-    post login_path, params: { session: { email: voter.email, password: "123456" } }
+    sign_in voter
 
     assert_difference("CommentVote.count", 1) do
       post prompt_comment_vote_path(prompt, comment), params: { value: 1 }
@@ -36,7 +36,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
     prompt = Prompt.create!(title: "Prompt voto privado", description: "Descricao", content: "Conteudo", category: category, visibility: "private", is_anonymous: false, creator: author, updater: author)
     comment = Comment.create!(prompt: prompt, creator: author, updater: author, content: "Comentário privado")
 
-    post login_path, params: { session: { email: voter.email, password: "123456" } }
+    sign_in voter
 
     assert_no_difference("CommentVote.count") do
       post prompt_comment_vote_path(prompt, comment), params: { value: 1 }
@@ -50,7 +50,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
     prompt, comment, voter = build_prompt_comment_and_voter
     CommentVote.create!(comment: comment, user: voter, value: 1)
 
-    post login_path, params: { session: { email: voter.email, password: "123456" } }
+    sign_in voter
 
     assert_no_difference("CommentVote.count") do
       post prompt_comment_vote_path(prompt, comment), params: { value: -1 }
@@ -65,7 +65,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
     prompt, comment, voter = build_prompt_comment_and_voter
     CommentVote.create!(comment: comment, user: voter, value: -1)
 
-    post login_path, params: { session: { email: voter.email, password: "123456" } }
+    sign_in voter
 
     assert_difference("CommentVote.count", -1) do
       delete prompt_comment_vote_path(prompt, comment)
@@ -79,7 +79,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
     prompt, comment, voter = build_prompt_comment_and_voter
     CommentVote.create!(comment: comment, user: voter, value: -1)
 
-    post login_path, params: { session: { email: voter.email, password: "123456" } }
+    sign_in voter
 
     assert_difference("CommentVote.count", -1) do
       delete prompt_comment_vote_path(prompt, comment), as: :json
@@ -97,7 +97,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
     prompt = Prompt.create!(title: "Prompt voto autor", description: "Descricao", content: "Conteudo", category: category, visibility: "public", is_anonymous: false, creator: author, updater: author)
     comment = Comment.create!(prompt: prompt, creator: author, updater: author, content: "Meu comentário")
 
-    post login_path, params: { session: { email: author.email, password: "123456" } }
+    sign_in author
 
     assert_no_difference("CommentVote.count") do
       post prompt_comment_vote_path(prompt, comment), params: { value: 1 }

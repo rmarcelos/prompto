@@ -16,7 +16,7 @@ class PromptTeamsControllerTest < ActionDispatch::IntegrationTest
     prompt.prompt_teams.create!(team: other_team, creator: author)
     prompt.update_column(:visibility, 'team')
 
-    post login_path, params: { session: { email: moderator.email, password: "123456" } }
+    sign_in moderator
 
     assert_difference("PromptTeam.count", -1) do
       delete prompt_prompt_team_path(prompt, managed_team)
@@ -39,7 +39,7 @@ class PromptTeamsControllerTest < ActionDispatch::IntegrationTest
     prompt.prompt_teams.create!(team: managed_team, creator: author)
     prompt.update_column(:visibility, 'team')
 
-    post login_path, params: { session: { email: moderator.email, password: "123456" } }
+    sign_in moderator
 
     assert_no_difference("PromptTeam.count") do
       delete prompt_prompt_team_path(prompt, managed_team)

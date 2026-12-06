@@ -24,17 +24,21 @@ services:
       RAILS_ENV: development
       POSTGRES_HOST: postgres
       POSTGRES_DB: ${POSTGRES_DB:-prompto_development}
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-prompto_test}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       ACTIVE_STORAGE_SERVICE: local
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     volumes:
       - .:/rails
       - bundle_cache:/usr/local/bundle
       - rails_tmp:/rails/tmp
       - rails_storage:/rails/storage
-    command: bash -lc "bin/rails db:prepare && ./bin/dev -b 0.0.0.0"
+    # O volume bundle_cache, depois de criado, esconde as gems da imagem: o bundle install
+    # completa o que faltar quando o Gemfile.lock muda. O db:prepare cria os bancos e roda o
+    # seed de desenvolvimento quando algum deles ainda não tem schema.
+    command: bash -lc "(bundle check || bundle install) && bin/rails db:prepare && ./bin/dev -b 0.0.0.0"
 
 volumes:
   bundle_cache:

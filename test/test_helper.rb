@@ -13,3 +13,11 @@ module ActiveSupport
     # Add more helper methods to be used by all tests here...
   end
 end
+
+module ActionDispatch
+  class IntegrationTest
+    # `sign_in user` autentica pelo Warden sem passar pela tela de login.
+    # Os testes do próprio login usam as rotas reais do Devise (user_session_path).
+    include Devise::Test::IntegrationHelpers
+  end
+end

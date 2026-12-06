@@ -11,7 +11,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
 
     get new_user_path
 
@@ -28,7 +28,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: { session: { email: user.email, password: "123456" } }
+    sign_in user
 
     assert_no_difference("User.count") do
       post users_path, params: {
@@ -55,7 +55,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: { session: { email: admin.email, password: "123456" } }
+    sign_in admin
 
     assert_difference("User.count", 1) do
       post users_path, params: {
@@ -93,12 +93,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       )
     end
 
-    post login_path, params: {
-      session: {
-        email: viewer.email,
-        password: "123456"
-      }
-    }
+    sign_in viewer
 
     get users_path
 
@@ -132,12 +127,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: {
-      session: {
-        email: viewer.email,
-        password: "123456"
-      }
-    }
+    sign_in viewer
 
     get users_path
 
@@ -162,12 +152,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: {
-      session: {
-        email: viewer.email,
-        password: "123456"
-      }
-    }
+    sign_in viewer
 
     get users_path
 
@@ -201,12 +186,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       updater: user
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get user_path(user)
 
@@ -224,12 +204,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get user_path(user)
 
@@ -261,12 +236,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: {
-      session: {
-        email: admin.email,
-        password: "123456"
-      }
-    }
+    sign_in admin
 
     get user_path(profile_owner)
 
@@ -321,12 +291,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       votes_score: 3
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     get user_path(user, scope: "commented")
 
@@ -440,12 +405,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     )
     Comment.create!(prompt: commented_prompt, creator: owner, updater: owner, content: "Comentario sigiloso")
 
-    post login_path, params: {
-      session: {
-        email: viewer.email,
-        password: "123456"
-      }
-    }
+    sign_in viewer
 
     get user_path(owner, scope: "favorited")
 
@@ -507,12 +467,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     )
     Comment.create!(prompt: commented_prompt, creator: owner, updater: owner, content: "Comentario visivel ao admin")
 
-    post login_path, params: {
-      session: {
-        email: admin.email,
-        password: "123456"
-      }
-    }
+    sign_in admin
 
     get user_path(owner, scope: "favorited")
 
@@ -537,12 +492,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     patch avatar_user_path(user), params: {
       user: {
@@ -569,12 +519,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       content_type: "image/png"
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     delete avatar_user_path(user)
 
@@ -591,12 +536,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     oversized_avatar = "\x89PNG\r\n\x1A\n".b + ("a" * (User::AVATAR_MAX_SIZE + 1))
 
@@ -619,12 +559,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       password_confirmation: "123456"
     )
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     patch user_path(user), params: {
       user: {
@@ -658,12 +593,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     other_team = Team.create!(name: "Equipe Conteudo", creator: team_owner, updater: team_owner)
     team.team_users.create!(user: user, is_group_mod: true)
 
-    post login_path, params: {
-      session: {
-        email: user.email,
-        password: "123456"
-      }
-    }
+    sign_in user
 
     patch team_memberships_user_path(user), params: {
       team_memberships: {
