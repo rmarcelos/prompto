@@ -14,7 +14,6 @@ gem "puma", ">= 5.0"
 gem "importmap-rails"
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
 gem "turbo-rails"
-gem "redcarpet", "~> 3.6"
 
 gem "dartsass-rails"
 gem "bootstrap", "~> 5.3"
