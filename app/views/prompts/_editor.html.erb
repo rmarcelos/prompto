@@ -42,6 +42,7 @@
             <% end %>
         </div>
 
+        <%# Único bloco de erros do editor (B3): não repetir a lista dentro do formulário. %>
         <%= render "shared/form_errors", record: @prompt %>
         <div class="card main-card p-4 mb-4">
             <%= form_with(model: @prompt, data: { turbo: false }, html: { "@submit" => "handleFormSubmit", "ref" => "promptForm" }) do |form| %>
@@ -126,17 +127,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <% if @prompt.errors.any? %>
-                        <div class="error-explanation">
-                                <h2><%= t('prompts.editor.error_explanation', count: @prompt.errors.count) %></h2>
-                            <ul>
-                                <% @prompt.errors.full_messages.each do |message| %>
-                                    <li><%= message %></li>
-                                <% end %>
-                            </ul>
-                        </div>
-                    <% end %>
 
                     <div class="mb-3">
                         <%= form.hidden_field :is_anonymous, ":value" => "isAnonymous ? 'true' : 'false'" %>
