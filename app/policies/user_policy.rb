@@ -4,7 +4,10 @@ class UserPolicy < ApplicationPolicy
   def create? = admin?
   def update? = admin? || owner?
   def team_memberships? = update?
-  def destroy? = signed_in?
+
+  # Excluir: só admin, nunca a si mesmo, o usuário system (dono do conteúdo de contas excluídas)
+  # ou o último admin.
+  def destroy? = admin? && !owner? && !record.system_user? && !last_admin?
 
   # Avatar: só o dono do perfil.
   def avatar? = owner?
@@ -19,4 +22,5 @@ class UserPolicy < ApplicationPolicy
   private
 
   def owner? = signed_in? && user == record
+  def last_admin? = record.admin? && !User.admins.where.not(id: record.id).exists?
 end

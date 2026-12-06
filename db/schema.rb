@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_14_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -75,7 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_14_000100) do
     t.bigint "updater_id", null: false
     t.integer "votes_score", default: 0
     t.index ["creator_id"], name: "index_comments_on_creator_id"
-    t.index ["prompt_id", "creator_id"], name: "index_comments_on_prompt_id_and_creator_id", unique: true
+    t.index ["prompt_id", "creator_id"], name: "index_comments_on_prompt_id_and_creator_id"
     t.index ["prompt_id"], name: "index_comments_on_prompt_id"
     t.index ["updater_id"], name: "index_comments_on_updater_id"
   end

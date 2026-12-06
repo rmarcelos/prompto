@@ -19,12 +19,36 @@ class UserPolicyTest < PolicyTestCase
   test "ações sobre um perfil" do
     assert_permissions %i[show? edit? update? team_memberships? avatar? destroy_avatar? destroy? change_role? view_activity?],
       visitante:      [ false, false, false, false, false, false, false, false, false ],
-      comum:          [ true,  false, false, false, false, false, true,  false, false ],
-      moderador:      [ true,  false, false, false, false, false, true,  false, false ],
+      comum:          [ true,  false, false, false, false, false, false, false, false ],
+      moderador:      [ true,  false, false, false, false, false, false, false, false ],
       admin:          [ true,  true,  true,  true,  false, false, true,  true,  true  ],
-      dono_do_perfil: [ true,  true,  true,  true,  true,  true,  true,  false, true  ] do |role|
+      dono_do_perfil: [ true,  true,  true,  true,  true,  true,  false, false, true  ] do |role|
       UserPolicy.new(actor(role), @profile)
     end
+  end
+
+  test "destroy?: admin exclui outro admin, mas não a si mesmo nem o usuário system" do
+    admin = actor(:admin)
+    targets = { outro_admin: create_user("admin", "outro-admin"), a_si_mesmo: admin, system: User.system_user }
+
+    assert_permissions %i[destroy?],
+      outro_admin: [ true  ],
+      a_si_mesmo:  [ false ],
+      system:      [ false ] do |target|
+      UserPolicy.new(admin, targets.fetch(target))
+    end
+  end
+
+  # Com "admin e não a si mesmo" sempre sobra outro admin no banco. O último admin aparece quando quem
+  # pede deixou de ser admin depois de carregado (rebaixado por outra pessoa no meio da requisição).
+  test "destroy?: o último admin nunca é excluído" do
+    admin = actor(:admin)
+    target = create_user("admin", "alvo")
+    assert_equal true, UserPolicy.new(admin, target).destroy?
+
+    User.where.not(id: target.id).update_all(role: "user")
+
+    assert_equal false, UserPolicy.new(admin, target).destroy?
   end
 
   test "admin no próprio perfil também troca o avatar" do

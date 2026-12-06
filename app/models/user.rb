@@ -10,10 +10,14 @@ class User < ApplicationRecord
   AVATAR_CONTENT_TYPES = [ "image/png", "image/jpeg" ].freeze
   AVATAR_MAX_SIZE = 200.kilobytes
 
+  # Conta que recebe a autoria do conteúdo de contas excluídas (Users::Deletion). Os seeds a criam.
+  SYSTEM_EMAIL = "system@app.local".freeze
+
   attr_accessor :avatar_upload
 
   # 'dependent: :restrict_with_exception' é usado para forçar que antes de fazer uma exclusão de usuário, exista uma lógica que migre
-  # o prompt dele para o usuário 'system', assim como os comentários (se system e deleted_at not null -> usuário deletado)
+  # o prompt dele para o usuário 'system', assim como os comentários (se system e deleted_at not null -> usuário deletado).
+  # Essa lógica é o Users::Deletion: exclua usuários por ele, nunca com user.destroy direto.
 
   has_many :created_prompts, class_name: "Prompt", foreign_key: :creator_id, dependent: :restrict_with_exception, inverse_of: :creator
   has_many :updated_prompts, class_name: "Prompt", foreign_key: :updater_id, dependent: :restrict_with_exception, inverse_of: :updater
@@ -39,6 +43,22 @@ class User < ApplicationRecord
   scope :admins, -> { where(role: "admin") }
   scope :moderators, -> { where(role: "moderator") }
   scope :regular_users, -> { where(role: "user") }
+
+  # Sem seed (ex.: banco de teste), o system nasce aqui como nos seeds: papel user e senha aleatória.
+  # Primeiro o find_by: com a conta já criada, o create_or_find_by! sozinho cairia na validação de
+  # unicidade do Devise (RecordInvalid). Na corrida da primeira criação, o índice único de e-mail
+  # barra a segunda gravação e o create_or_find_by! devolve a conta gravada pela outra.
+  def self.system_user
+    find_by(email: SYSTEM_EMAIL) || create_or_find_by!(email: SYSTEM_EMAIL) do |user|
+      user.name = "System"
+      user.role = "user"
+      user.password = SecureRandom.base58(24)
+    end
+  end
+
+  def system_user?
+    email == SYSTEM_EMAIL
+  end
 
   def admin?
     role == "admin"

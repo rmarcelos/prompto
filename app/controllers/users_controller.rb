@@ -112,6 +112,8 @@ class UsersController < ApplicationController
   def destroy
     # Foi criado um link_to na lista de index.html.erb para ser fácil visualizar
     # o usuário a ser deletado.
+    # Quem pode excluir já foi decidido no before_action (UserPolicy#destroy?); a senha do
+    # próprio admin é só uma confirmação a mais.
 
     if params[:password].blank?
       flash[:warning] = t("users.flashes.destroy.password_required")
@@ -123,10 +125,13 @@ class UsersController < ApplicationController
       redirect_to @user and return
     end
 
-    @user.destroy
+    Users::Deletion.new(user: @user).call
     flash[:success] = t("users.flashes.destroy.success")
 
     redirect_to users_path
+  rescue Users::Deletion::NotAllowed
+    # A política já passou, mas o serviço recusou (ex.: dois admins excluindo um ao outro ao mesmo tempo).
+    forbidden_redirect
   end
 
   private
@@ -265,7 +270,8 @@ class UsersController < ApplicationController
   # Sem @user, hoje só o cadastro (new/create) é negado.
   def forbidden_redirect
     if @user
-      redirect_to user_path(@user), flash: { error: t("users.flashes.update.forbidden") }
+      message_scope = action_name == "destroy" ? "destroy" : "update"
+      redirect_to user_path(@user), flash: { error: t("users.flashes.#{message_scope}.forbidden") }
     else
       redirect_to users_path, flash: { error: t("users.flashes.create.forbidden") }
     end

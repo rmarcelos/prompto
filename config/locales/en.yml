@@ -466,6 +466,8 @@ en:
         forbidden: "Only administrators can create users."
       update:
         forbidden: "You are not allowed to update this profile."
+      destroy:
+        forbidden: "You are not allowed to delete this user."
       team_memberships:
         success: "User teams updated successfully."
       avatar:

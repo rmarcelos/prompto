@@ -136,10 +136,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index renders hashed identifier in the delete modal description" do
+    # Só admin vê o botão Excluir (T12, S1).
     viewer = User.create!(
       email: "users-index-delete-viewer-#{SecureRandom.hex(4)}@example.com",
       name: "Users Index Delete Viewer",
-      role: "user",
+      role: "admin",
       password: "123456",
       password_confirmation: "123456"
     )
