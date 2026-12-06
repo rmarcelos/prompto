@@ -3,8 +3,14 @@ class UserPolicy < ApplicationPolicy
   def index? = admin?
   def show? = signed_in?
   def create? = admin?
-  def update? = admin? || owner?
+  # O usuário system (dono do conteúdo de contas excluídas) não é editável por ninguém: quem trocasse
+  # a senha dele entraria numa conta com todo esse conteúdo.
+  def update? = !record.system_user? && (admin? || owner?)
   def team_memberships? = update?
+
+  # S13: no próprio perfil (inclusive o do admin), trocar o e-mail ou a senha pede a senha atual.
+  # Admin editando outra pessoa não precisa.
+  def require_current_password? = owner?
 
   # S3 (D2): pelo perfil, o dono só entra e sai das equipes como membro. O cargo (moderador) é dado na
   # página da equipe, por quem a gerencia; pelo perfil, só o admin escolhe.
@@ -14,8 +20,8 @@ class UserPolicy < ApplicationPolicy
   # ou o último admin.
   def destroy? = admin? && !owner? && !record.system_user? && !last_admin?
 
-  # Avatar: só o dono do perfil.
-  def avatar? = owner?
+  # Avatar: só o dono do perfil (o system, não).
+  def avatar? = owner? && !record.system_user?
   def destroy_avatar? = avatar?
 
   # Campo "papel" no formulário de usuário.

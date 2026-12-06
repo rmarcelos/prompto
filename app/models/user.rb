@@ -15,6 +15,12 @@ class User < ApplicationRecord
 
   attr_accessor :avatar_upload
 
+  # S13: no próprio perfil, trocar o e-mail ou a senha pede a senha atual (o equivalente ao
+  # update_with_password do Devise, mas mudar só o nome não pede). O controller liga a conferência
+  # (UserPolicy#require_current_password?). O attr_reader :current_password vem do Devise.
+  attr_writer :current_password
+  attr_accessor :current_password_required
+
   # 'dependent: :restrict_with_exception' é usado para forçar que antes de fazer uma exclusão de usuário, exista uma lógica que migre
   # o prompt dele para o usuário 'system', assim como os comentários (se system e deleted_at not null -> usuário deletado).
   # Essa lógica é o Users::Deletion: exclua usuários por ele, nunca com user.destroy direto.
@@ -37,6 +43,7 @@ class User < ApplicationRecord
                   inclusion: { in: %w[admin moderator user] }
 
   validate :validate_avatar_upload
+  validate :current_password_confirms_credentials_change, if: :current_password_required
 
   before_validation :normalize_email
 
@@ -96,6 +103,16 @@ class User < ApplicationRecord
 
   def normalize_email
     self.email = email.downcase.strip if email.present?
+  end
+
+  # Compara com a senha gravada no banco: o password= do Devise já trocou o encrypted_password em
+  # memória, então o valid_password? compararia com a senha nova. Roda depois do normalize_email:
+  # o mesmo e-mail com outra caixa ou espaços não conta como troca.
+  def current_password_confirms_credentials_change
+    return unless will_save_change_to_email? || will_save_change_to_encrypted_password?
+    return if Devise::Encryptor.compare(self.class, encrypted_password_in_database, current_password)
+
+    errors.add(:current_password, current_password.blank? ? :blank : :invalid)
   end
 
   def validate_avatar_upload

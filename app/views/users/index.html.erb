@@ -76,7 +76,9 @@
                             <td>
                                 <div class="d-inline-flex gap-2">
                                     <%= link_to t('common.show'), user_path(user), class: 'btn btn-sm btn-outline-dark users-index-action-button users-index-neutral-action-button' %>
-                                    <%= link_to t('common.edit'), edit_user_path(user), class: 'btn btn-sm btn-outline-dark users-index-action-button users-index-neutral-action-button' %>
+                                    <% if policy(user).edit? %>
+                                        <%= link_to t('common.edit'), edit_user_path(user), class: 'btn btn-sm btn-outline-dark users-index-action-button users-index-neutral-action-button' %>
+                                    <% end %>
                                     <% if policy(user).destroy? %>
                                         <%= render partial: 'shared/delete_confirmation_modal', locals: {
                                             trigger_label: t('common.delete'),

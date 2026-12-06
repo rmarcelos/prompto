@@ -53,6 +53,35 @@ class UserPolicyTest < PolicyTestCase
     assert_equal false, UserPolicy.new(admin, target).destroy?
   end
 
+  # T15: trocar a senha do system daria a alguém uma conta com todo o conteúdo herdado de contas excluídas.
+  test "o usuário system não é editável por ninguém, nem pelo admin nem por ele mesmo" do
+    system_user = User.system_user
+    add_actor(:o_proprio_system, system_user)
+
+    assert_permissions %i[edit? update? team_memberships? avatar? destroy_avatar? destroy?],
+      comum:            [ false, false, false, false, false, false ],
+      moderador:        [ false, false, false, false, false, false ],
+      admin:            [ false, false, false, false, false, false ],
+      o_proprio_system: [ false, false, false, false, false, false ] do |role|
+      UserPolicy.new(actor(role), system_user)
+    end
+  end
+
+  # S13: no próprio perfil, trocar o e-mail ou a senha pede a senha atual; admin editando outra pessoa, não.
+  test "require_current_password?: só no próprio perfil, inclusive o do admin" do
+    admin = actor(:admin)
+
+    assert_permissions %i[require_current_password?],
+      visitante:      [ false ],
+      comum:          [ false ],
+      moderador:      [ false ],
+      admin:          [ false ],
+      dono_do_perfil: [ true  ] do |role|
+      UserPolicy.new(actor(role), @profile)
+    end
+    assert_equal true, UserPolicy.new(admin, admin).require_current_password?
+  end
+
   test "admin no próprio perfil também troca o avatar" do
     admin = actor(:admin)
 

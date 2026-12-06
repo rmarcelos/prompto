@@ -429,6 +429,7 @@ en:
       error_summary: "The changes could not be saved:"
       role_hint: "Only administrators can change the access role."
       password_hint: "Fill this in only if you want to change the current password."
+      current_password_hint: "Required to change your email or password."
       cancel: "Back to profile"
       profile_button: "Profile"
       team_button: "Teams"
@@ -566,6 +567,11 @@ en:
               invalid_content_type: "must be a PNG or JPG file"
               file_too_large: "must be at most %{size}"
               storage_error: "could not be stored right now"
+            current_password:
+              blank: "is required to change your email or password"
+              invalid: "is incorrect"
     attributes:
       team:
         name: "Name"
+      user:
+        current_password: "Current password"

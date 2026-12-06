@@ -84,17 +84,30 @@
             <div class="col-6">
                 <div class="mb-3">
                     <%= form.label :password, class: 'form-label fw-semibold' %>
-                    <%= form.text_field :password, class: 'form-control', required: !@user.persisted? %>
+                    <%= form.password_field :password, class: 'form-control', autocomplete: 'new-password', required: !@user.persisted? %>
                 </div>
             </div>
 
             <div class="col-6">
                 <div class="mb-3">
                     <%= form.label :password_confirmation, class: 'form-label fw-semibold' %>
-                    <%= form.text_field :password_confirmation, class: 'form-control', required: !@user.persisted? %>
+                    <%= form.password_field :password_confirmation, class: 'form-control', autocomplete: 'new-password', required: !@user.persisted? %>
                 </div>
             </div>
         </div>
+
+        <%# S13: no próprio perfil, trocar o e-mail ou a senha pede a senha atual. %>
+        <% if policy(@user).require_current_password? %>
+            <div class="row">
+                <div class="col-6">
+                    <div class="mb-3">
+                        <%= form.label :current_password, class: 'form-label fw-semibold' %>
+                        <%= form.password_field :current_password, class: 'form-control', autocomplete: 'current-password' %>
+                        <div class="form-text"><%= t('users.edit.current_password_hint') %></div>
+                    </div>
+                </div>
+            </div>
+        <% end %>
 
         <div class="d-flex gap-2">
             <%# Editar (dono ou admin) volta para o perfil; /users é só para admin, que é quem cadastra (S2). %>

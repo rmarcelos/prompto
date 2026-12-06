@@ -287,6 +287,7 @@ pt-BR:
       error_summary: "Não foi possível salvar as alterações:"
       role_hint: "Somente administradores podem alterar o tipo de acesso."
       password_hint: "Preencha apenas se quiser alterar a senha atual."
+      current_password_hint: "Obrigatória para trocar o e-mail ou a senha."
       cancel: "Voltar ao perfil"
       profile_button: "Perfil"
       team_button: "Times"
@@ -320,10 +321,6 @@ pt-BR:
         prompts: "Prompts criados"
         favorites: "Favoritos recebidos"
         uses: "Usos totais"
-    validation_messages:
-      debug: "Depuração:"
-      password_errors: "Erros de senha"
-      password_confirmation_errors: "Erros de confirmação de senha"
     flashes:
       create:
         success: "Usuário criado com sucesso."
@@ -718,6 +715,7 @@ pt-BR:
         role: "Tipo de acesso"
         password: "Senha"
         password_confirmation: "Confirmação de senha"
+        current_password: "Senha atual"
       prompt:
         title: "Título"
         description: "Descrição"
@@ -745,6 +743,9 @@ pt-BR:
               password_confirmation:
                 confirmation: "As senhas não conferem"
               too_short: "Senha muito pequena"
+            current_password:
+              blank: "é obrigatória para trocar o e-mail ou a senha"
+              invalid: "está incorreta"
         prompt:
           attributes:
             tags:

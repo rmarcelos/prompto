@@ -62,11 +62,17 @@ class UsersController < ApplicationController
   end
 
   def update
+    @user.current_password_required = policy(@user).require_current_password?
+
     if @user.update(user_params)
+      # Trocar a própria senha muda o hash que o Devise guarda na sessão: sem renovar, a pessoa sairia
+      # na próxima página.
+      bypass_sign_in(@user) if @user == current_user && @user.saved_change_to_encrypted_password?
       flash[:success] = t("users.flashes.update.success")
       redirect_to @user
     else
-      render :edit
+      # 422: com 200 o Turbo ignora a resposta e o erro (ex.: senha atual) não aparece.
+      render :edit, status: :unprocessable_entity
     end
   end
 
@@ -143,7 +149,8 @@ class UsersController < ApplicationController
 
   def user_params
     # Não é necessário incluir updated_at e crated_at, pois o rails já lida com isso.
-    permitted_attributes = [ :email, :name, :password, :password_confirmation, :avatar_upload ]
+    # current_password só é conferida quando o update a exige (ver #update).
+    permitted_attributes = [ :email, :name, :password, :password_confirmation, :current_password, :avatar_upload ]
     
     # adiciona um atributo a uma lista apenas quando uma condição for verdadeira.
     permitted_attributes << :role if policy(@user || User).change_role?
