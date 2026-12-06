@@ -2,6 +2,7 @@ require "test_helper"
 
 # T12 (S1, B10): só admin exclui usuário (nunca a si mesmo, o system ou o último admin), e a
 # exclusão passa a autoria do conteúdo para o usuário system em vez de estourar um 500.
+# T1C: só os prompts públicos e de equipe vão para o system; os privados e os comentários são apagados.
 class UsersDestroyTest < ActionDispatch::IntegrationTest
   PASSWORD = "123456".freeze
 
@@ -44,10 +45,11 @@ class UsersDestroyTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("users.flashes.destroy.forbidden"), flash[:error]
   end
 
-  test "B10: excluir usuário com prompts transfere a autoria para system" do
+  test "B10/T1C: excluir usuário passa o prompt público para system e apaga o privado e os comentários" do
     admin = create_user("admin", "admin")
     author = create_user("user", "autor")
     prompt = create_prompt(author)
+    private_prompt = create_prompt(author, visibility: "private")
     comment = Comment.create!(prompt: prompt, content: "Comentário do autor", creator: author, updater: author)
     sign_in admin
 
@@ -60,7 +62,20 @@ class UsersDestroyTest < ActionDispatch::IntegrationTest
     # Banco de teste sem seed: o system nasce na primeira exclusão.
     system_user = User.find_by!(email: User::SYSTEM_EMAIL)
     assert_equal [ system_user.id, system_user.id ], [ prompt.reload.creator_id, prompt.updater_id ]
-    assert_equal [ system_user.id, system_user.id ], [ comment.reload.creator_id, comment.updater_id ]
+    assert_not Prompt.exists?(private_prompt.id)
+    assert_not Comment.exists?(comment.id)
+  end
+
+  test "T1C: o modal de exclusão diz o que é apagado e o que vai para o system" do
+    admin = create_user("admin", "admin")
+    target = create_user("user", "alvo")
+    sign_in admin
+
+    get users_path
+
+    assert_response :success
+    description = I18n.t("users.index.delete_description", resource_name: I18n.t("users.resource_name_with_name", name: target.name))
+    assert_select "#delete-user-#{target.id} p.app-confirmation-modal-content", text: description
   end
 
   test "admin confirma a própria senha antes de excluir" do
@@ -137,9 +152,9 @@ class UsersDestroyTest < ActionDispatch::IntegrationTest
                  role: role, password: PASSWORD, password_confirmation: PASSWORD)
   end
 
-  def create_prompt(creator)
+  def create_prompt(creator, visibility: "public")
     category = Category.create!(name: "Categoria exclusão #{SecureRandom.hex(4)}", color: "#123456", creator: creator, updater: creator)
     Prompt.create!(title: "Prompt de quem sai", description: "Descricao", content: "Conteudo", category: category,
-                   visibility: "public", is_anonymous: false, creator: creator, updater: creator)
+                   visibility: visibility, is_anonymous: false, creator: creator, updater: creator)
   end
 end

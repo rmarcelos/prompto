@@ -7,7 +7,9 @@
 # Se o superadmin já existe, o seed só garante o papel admin: não troca a senha nem o nome.
 # Sem uma variável obrigatória (ou com ela vazia), o seed falha antes de gravar qualquer coisa.
 #
-# System: só recebe a autoria de prompts e comentários de contas excluídas. Papel user e
+# System: só herda o que fica de contas excluídas: os prompts públicos e de equipe, as equipes,
+# categorias, etiquetas e compartilhamentos que elas criaram, e a edição do que elas editaram (os
+# prompts privados e os comentários delas são apagados). Papel user e
 # senha aleatória, trocada a cada execução: ninguém faz login com ele. Só o User.system_user
 # grava o e-mail dele (User::SYSTEM_EMAIL é reservado).
 

@@ -207,6 +207,7 @@ pt-BR:
       search_placeholder: "Buscar usuário"
       role_header: "Tipo de acesso"
       new_button: "Cadastrar usuário"
+      delete_description: "Tem certeza de que deseja excluir %{resource_name}? Os prompts privados, os comentários, os favoritos, os votos, os usos e as participações em equipe dessa pessoa serão apagados. Os prompts públicos e de equipe, as equipes, as categorias e as etiquetas dela continuam, com o usuário System como autor."
     show:
       title: "Exibindo detalhes do usuário"
       profile_title: "Perfil de %{name} - Prompto"

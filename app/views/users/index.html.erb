@@ -80,12 +80,14 @@
                                         <%= link_to t('common.edit'), edit_user_path(user), class: 'btn btn-sm btn-outline-dark users-index-action-button users-index-neutral-action-button' %>
                                     <% end %>
                                     <% if policy(user).destroy? %>
+                                        <% resource_name = t('users.resource_name_with_name', name: user.name) %>
                                         <%= render partial: 'shared/delete_confirmation_modal', locals: {
                                             trigger_label: t('common.delete'),
                                             trigger_class: 'btn btn-sm btn-outline-danger',
                                             modal_id: "delete-user-#{user.id}",
                                             delete_url: user_path(user),
-                                            resource_name: t('users.resource_name_with_name', name: user.name),
+                                            resource_name: resource_name,
+                                            description: t('users.index.delete_description', resource_name: resource_name),
                                             password_required: true,
                                             confirm_label: t('shared.delete_confirmation_modal.confirm_user_delete'),
                                             confirm_class: 'btn btn-outline-danger',

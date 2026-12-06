@@ -27,7 +27,7 @@ class User < ApplicationRecord
   attr_accessor :current_password_required
 
   # 'dependent: :restrict_with_exception' é usado para forçar que antes de fazer uma exclusão de usuário, exista uma lógica que migre
-  # o prompt dele para o usuário 'system', assim como os comentários (se system e deleted_at not null -> usuário deletado).
+  # os prompts públicos e de equipe dele para o usuário 'system' e apague os prompts privados e os comentários (T1C).
   # Essa lógica é o Users::Deletion: exclua usuários por ele, nunca com user.destroy direto.
 
   has_many :created_prompts, class_name: "Prompt", foreign_key: :creator_id, dependent: :restrict_with_exception, inverse_of: :creator

@@ -6,9 +6,9 @@ class Comment < ApplicationRecord
   has_many :comment_votes, dependent: :destroy
 
   validates :content, presence: true
-  # Um comentário por pessoa em cada prompt. O system fica de fora: ele herda os comentários de
-  # todas as contas excluídas, às vezes mais de um no mesmo prompt (Users::Deletion).
-  validates :creator_id, uniqueness: { scope: :prompt_id }, unless: -> { creator&.system_user? }
+  # Um comentário por pessoa em cada prompt (também no banco, pelo índice único). Desde a T1C, os
+  # comentários de contas excluídas são apagados (Users::Deletion), e o system não herda nenhum.
+  validates :creator_id, uniqueness: { scope: :prompt_id }
 
   scope :most_voted_first, -> { order(votes_score: :desc) }
 

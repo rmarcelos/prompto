@@ -119,7 +119,7 @@ O seed de desenvolvimento cria estas contas, todas com a senha `prompto-dev-123`
 | `user@prompto.local` | user |
 | `ana@`, `bruno@`, `carla@`, `diego@`, `elisa@` e `fabio@prompto.local` | user (autores e favoritos do ranking) |
 
-Ele também cria categorias, etiquetas, equipes, prompts, comentários e favoritos de exemplo. O usuário `system@app.local` (papel user) só existe para receber a autoria de prompts e comentários de contas excluídas: a senha dele é aleatória e ninguém faz login com ele.
+Ele também cria categorias, etiquetas, equipes, prompts, comentários e favoritos de exemplo. O usuário `system@app.local` (papel user) só existe para herdar o que fica de contas excluídas: os prompts públicos e de equipe, as equipes, categorias, etiquetas e compartilhamentos que elas criaram, e a edição do que elas editaram. Os prompts privados e os comentários delas são apagados. A senha dele é aleatória e ninguém faz login com ele.
 
 ### Produção
 
