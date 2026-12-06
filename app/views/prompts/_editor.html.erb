@@ -11,7 +11,7 @@
     data-selected-tag-ids="<%= json_escape((@prompt.tag_ids.presence || []).map(&:to_s).to_json) %>"
     data-selected-category-id="<%= @prompt.category_id %>"
     data-selected-category-name="<%= @prompt.try(:category)&.name.to_s %>"
-    data-author-name="<%= (@prompt.creator || current_user)&.name.to_s.presence || t('prompts.editor.default_author_name') %>"
+    data-author-name="<%= prompt_author_label(@prompt, current_user) %>"
     data-is-anonymous="<%= @prompt.is_anonymous? %>"
     data-is-editing="<%= @prompt.persisted? %>"
     data-has-favorited="<%= defined?(@has_favorited) ? @has_favorited : false %>"

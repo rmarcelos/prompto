@@ -15,6 +15,11 @@ class PromptPolicy < ApplicationPolicy
   # Favoritar: qualquer logado, menos o autor.
   def favorite? = signed_in? && !author?
 
+  # S9: o nome de quem escreveu um prompt anônimo só vai para o próprio autor. Admin e moderador veem
+  # como qualquer pessoa (a moderação não precisa do nome). O rótulo nas telas vem de
+  # PromptAuthorHelper#prompt_author_label.
+  def see_author? = !record.is_anonymous? || author?
+
   private
 
   def author? = signed_in? && record.creator_id == user.id

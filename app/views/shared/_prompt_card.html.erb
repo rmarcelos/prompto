@@ -6,13 +6,7 @@
 <% can_toggle_favorite = favorite_toggle_enabled && policy(prompt).favorite? %>
 <% favorite_return_to = local_assigns.fetch(:favorite_return_to, request.fullpath) %>
 <% has_favorited = prompt.favorite_active_for?(current_user) %>
-<% author_name = if prompt.creator_id == current_user&.id
-    t('prompts.card.footer.author_self')
-elsif prompt.is_anonymous?
-    t('prompts.card.footer.author_anonymous')
-else
-    prompt.creator.name
-end %>
+<% author_name = prompt.creator_id == current_user&.id ? t('prompts.card.footer.author_self') : prompt_author_label(prompt, current_user) %>
 <% author_reference = if prompt.is_anonymous?
     author_name
 else

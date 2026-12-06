@@ -260,15 +260,17 @@ class UsersController < ApplicationController
   def related_prompt_ids_scope
     return profile_created_prompts_scope unless @can_view_profile_activity
 
-    Prompt.where(id: @user.created_prompts.select(:id))
+    Prompt.where(id: profile_created_prompts_scope.select(:id))
           .or(Prompt.where(id: Favorite.where(user_id: @user.id).select(:prompt_id)))
           .or(Prompt.where(id: Comment.where(creator_id: @user.id).select(:prompt_id)))
   end
 
+  # Prompts do perfil (lista, números e filtros). S9: os anônimos só para o próprio dono.
   def profile_created_prompts_scope
-    return @user.created_prompts if @can_view_profile_activity
+    prompts = @can_view_profile_activity ? @user.created_prompts : @user.created_prompts.visible_to(current_user)
+    return prompts if policy(@user).view_anonymous_prompts?
 
-    @user.created_prompts.visible_to(current_user)
+    prompts.where(is_anonymous: [ false, nil ])
   end
 
   def available_prompt_scopes

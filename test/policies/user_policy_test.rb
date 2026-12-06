@@ -82,6 +82,19 @@ class UserPolicyTest < PolicyTestCase
     assert_equal true, UserPolicy.new(admin, admin).require_current_password?
   end
 
+  # S9 (T16): os prompts anônimos de alguém só aparecem no perfil dele para ele mesmo. O admin vê o perfil
+  # como qualquer pessoa.
+  test "view_anonymous_prompts?: só o dono do perfil" do
+    assert_permissions %i[view_anonymous_prompts?],
+      visitante:      [ false ],
+      comum:          [ false ],
+      moderador:      [ false ],
+      admin:          [ false ],
+      dono_do_perfil: [ true  ] do |role|
+      UserPolicy.new(actor(role), @profile)
+    end
+  end
+
   test "admin no próprio perfil também troca o avatar" do
     admin = actor(:admin)
 

@@ -30,6 +30,10 @@ class UserPolicy < ApplicationPolicy
   # No perfil: abas de favoritos e comentados, e os prompts que só o dono enxerga.
   def view_activity? = admin? || owner?
 
+  # S9: os prompts anônimos de alguém (e o que eles somam nos números do perfil) só aparecem para o
+  # próprio dono. O admin vê o perfil como qualquer pessoa.
+  def view_anonymous_prompts? = owner?
+
   private
 
   def owner? = signed_in? && user == record

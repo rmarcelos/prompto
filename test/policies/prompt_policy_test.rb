@@ -77,6 +77,30 @@ class PromptPolicyTest < PolicyTestCase
     end
   end
 
+  # S9 (T16): num prompt anônimo, só o próprio autor vê quem o escreveu. Admin e moderador veem como
+  # qualquer pessoa.
+  test "ver o autor de um prompt" do
+    anonymous_prompt = create_prompt(actor(:autor)).tap { |prompt| prompt.update!(is_anonymous: true) }
+
+    assert_permissions %i[see_author?],
+      visitante: [ true ],
+      comum:     [ true ],
+      moderador: [ true ],
+      admin:     [ true ],
+      autor:     [ true ] do |role|
+      PromptPolicy.new(actor(role), @prompt)
+    end
+
+    assert_permissions %i[see_author?],
+      visitante: [ false ],
+      comum:     [ false ],
+      moderador: [ false ],
+      admin:     [ false ],
+      autor:     [ true  ] do |role|
+      PromptPolicy.new(actor(role), anonymous_prompt)
+    end
+  end
+
   # PromptsController#set_prompt busca o prompt fora do escopo de visibilidade só para quem exclui qualquer um.
   test "excluir qualquer prompt, inclusive os que a pessoa não enxerga" do
     assert_permissions %i[destroy_any?],
