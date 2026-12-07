@@ -441,8 +441,13 @@
 						}, copyFeedbackDuration);
 					},
 
+					// O textarea do conteúdo fica num trecho com v-pre (T2A), onde ref não funciona.
+					contentField() {
+						return root.querySelector('[data-prompt-content]');
+					},
+
 					async copyPromptContent() {
-						const promptContentField = this.$refs.contentField;
+						const promptContentField = this.contentField();
 						const textToCopy = promptContentField?.value || this.copyContent || '';
 
 						if (!textToCopy) {
@@ -459,7 +464,7 @@
 					},
 
 					commentPromptFromContent() {
-						const promptContentField = this.$refs.contentField;
+						const promptContentField = this.contentField();
 						const textToComment = promptContentField?.value || this.copyContent || '';
 
 						if (!textToComment) {
@@ -692,7 +697,7 @@
 					},
 
 					resizeContent() {
-						const field = this.$refs.contentField;
+						const field = this.contentField();
 
 						if (!field) {
 							return;
