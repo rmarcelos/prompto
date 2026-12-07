@@ -28,18 +28,46 @@ class AppHeaderTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "regular user sees prompts and help but not admin menus in the global header" do
-    user = User.create!(email: "header-user@example.com", name: "Header User", role: "user", password: "123456", password_confirmation: "123456")
-
-    sign_in user
+  # B13 (D6): /teams é aberto a qualquer logado, então o menu "Times" aparece para todos os papéis. Antes
+  # ele só aparecia para o admin, e o comum só chegava a /teams pela URL ou pelo perfil. "Usuários"
+  # continua só para quem abre /users (admin, S2).
+  test "B13: usuário comum vê Prompts, Times e Ajuda no header, mas não Usuários" do
+    sign_in create_user("user")
     get prompts_path
 
     assert_response :success
-    assert_includes response.body, I18n.t("layouts.header.prompts")
-    assert_includes response.body, I18n.t("layouts.header.help")
+    assert_header_link prompts_path, I18n.t("layouts.header.prompts")
+    assert_header_link teams_path, I18n.t("layouts.header.teams")
+    assert_header_link "/help/", I18n.t("layouts.header.help")
+    assert_header_link users_path, I18n.t("layouts.header.users"), count: 0
     assert_includes response.body, I18n.t("prompts.new.title")
-    assert_not_includes response.body, I18n.t("layouts.header.users")
-    assert_not_includes response.body, I18n.t("layouts.header.teams")
+
+    # O menu não leva a uma página negada.
+    get teams_path
+    assert_response :success
+  end
+
+  test "B13: moderador vê Times no header, mas não Usuários" do
+    sign_in create_user("moderator")
+    get prompts_path
+
+    assert_response :success
+    assert_header_link teams_path, I18n.t("layouts.header.teams")
+    assert_header_link users_path, I18n.t("layouts.header.users"), count: 0
+  end
+
+  test "B13: admin vê Usuários e Times no header, e os dois abrem" do
+    sign_in create_user("admin")
+    get prompts_path
+
+    assert_response :success
+    assert_header_link users_path, I18n.t("layouts.header.users")
+    assert_header_link teams_path, I18n.t("layouts.header.teams")
+
+    get users_path
+    assert_response :success
+    get teams_path
+    assert_response :success
   end
 
   test "admin sees prompts, users, teams and help in the global header" do
@@ -66,5 +94,17 @@ class AppHeaderTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "header.app-header"
     assert_not_includes response.body, "# box-shadow"
+  end
+
+  private
+
+  def create_user(role)
+    User.create!(email: "header-b13-#{role}-#{SecureRandom.hex(4)}@example.com", name: "Header B13 #{role}", role: role,
+                 password: "123456", password_confirmation: "123456")
+  end
+
+  def assert_header_link(path, label, count: 1)
+    assert_select "header.app-header nav a.app-header__nav-link[href=?]", path, { text: label, count: count },
+                  "link #{label} (#{path}) no header"
   end
 end

@@ -581,10 +581,6 @@ en:
       password_hint: Fill this in only if you want to change the current password.
       profile_button: Profile
       role_hint: Only administrators can change the access role.
-      roles:
-        admin: Administrator
-        moderator: Moderator
-        user: User
       submit: Update user details
       team_button: Teams
       team_modal:
@@ -622,9 +618,10 @@ en:
       password_hint: At least %{minimum} characters.
     index:
       delete_description: Are you sure you want to delete %{resource_name}? Their private prompts, comments, favorites, votes, uses and team memberships will be deleted. Their public and team prompts, teams, categories and tags stay, with the System user as the author.
+      empty_message: Register a user to give them access to Prompto.
+      empty_title: No users yet
       new_button: Register user
       role_header: Access role
-      search_placeholder: Search user
       title: Users
     new:
       submit: Create user

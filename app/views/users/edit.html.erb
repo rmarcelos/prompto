@@ -242,8 +242,6 @@
     </style>
 <% end %>
 
-<% role_options = [[t('users.edit.roles.admin'), 'admin'], [t('users.edit.roles.moderator'), 'moderator'], [t('users.edit.roles.user'), 'user']] %>
-
 <div class="container py-5" style="max-width: 900px;">
     
     <div class="profile-edit-shell">
@@ -252,7 +250,9 @@
 
         <div class="profile-edit-toolbar">
             <%= link_to t('users.edit.profile_button'), user_path(@user), class: 'btn profile-edit-cancel' %>
-            <button type="button" class="btn profile-edit-teams" data-profile-team-modal-open="true"><%= t('users.edit.team_button') %></button>
+            <% if policy(@user).team_memberships? %>
+                <button type="button" class="btn profile-edit-teams" data-profile-team-modal-open="true"><%= t('users.edit.team_button') %></button>
+            <% end %>
         </div>
 
     </div>
@@ -262,5 +262,7 @@
 </div>
 
 <%= render "profile_avatar_preview_script" %>
-<%= render "team_memberships_modal" %>
-<%= render "team_memberships_modal_script" %>
+<% if policy(@user).team_memberships? %>
+    <%= render "team_memberships_modal" %>
+    <%= render "team_memberships_modal_script" %>
+<% end %>

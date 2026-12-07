@@ -72,7 +72,7 @@
                         <tr>
                             <td class="fw-semibold"><%= link_to user.name, user_path(user), class: 'users-index-user-link' %></td>
                             <td><%= user.email %></td>
-                            <td><%= user.role %></td>
+                            <td><%= User.human_attribute_name("role.#{user.role}") %></td>
                             <td>
                                 <div class="d-inline-flex gap-2">
                                     <%= link_to t('common.show'), user_path(user), class: 'btn btn-sm btn-outline-dark users-index-action-button users-index-neutral-action-button' %>
@@ -103,8 +103,8 @@
         </div>
     <% else %>
         <div class="alert alert-light border mb-0">
-            <strong><%= t('users.index.title') %></strong>
-            <div><%= t('users.index.search_placeholder') %></div>
+            <strong><%= t('users.index.empty_title') %></strong>
+            <div><%= t('users.index.empty_message') %></div>
         </div>
     <% end %>
 </div>

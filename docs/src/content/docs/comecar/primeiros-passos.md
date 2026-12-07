@@ -20,11 +20,12 @@ Sem entrar, você só vê a tela de login e esta Ajuda.
 No topo das páginas ficam:
 
 - **Prompts**: a lista de prompts, com a busca e o ranking.
+- **Times**: a lista de times. Veja [Equipes](/help/conta/equipes/).
 - **Ajuda**: esta Ajuda.
 - **Novo prompt**: abre o editor para [criar um prompt](/help/prompts/criar-e-editar/).
 - O botão com o ícone de pessoa, que abre o menu da conta: **Meu menu** (o seu perfil), **Alterar dados** e **Sair**.
 
-Administradores também veem **Usuários** e **Times**.
+Administradores também veem **Usuários**, a lista de contas.
 
 ## Encontrar prompts
 

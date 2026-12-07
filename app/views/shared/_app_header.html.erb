@@ -181,8 +181,8 @@
           <% end %>
         <% end %>
 
-        <%# Equipes: o menu continua só para admin; a T24 mostra para todos (D6: /teams é aberto). %>
-        <% if current_user.admin? %>
+        <%# D6: /teams é aberto a qualquer logado, então o menu aparece para todos os papéis. %>
+        <% if policy(Team).index? %>
           <%= link_to teams_path, class: "app-header__nav-link #{'is-active' if current_page?(teams_path)}" do %>
             <i class="bi bi-diagram-3"></i>
             <span><%= t('layouts.header.teams') %></span>

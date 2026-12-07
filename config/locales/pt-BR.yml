@@ -581,10 +581,6 @@ pt-BR:
       password_hint: Preencha apenas se quiser alterar a senha atual.
       profile_button: Perfil
       role_hint: Somente administradores podem alterar o tipo de acesso.
-      roles:
-        admin: Administrador
-        moderator: Moderador
-        user: Usuário
       submit: Atualizar dados do usuário
       team_button: Times
       team_modal:
@@ -622,9 +618,10 @@ pt-BR:
       password_hint: Mínimo de %{minimum} caracteres.
     index:
       delete_description: Tem certeza de que deseja excluir %{resource_name}? Os prompts privados, os comentários, os favoritos, os votos, os usos e as participações em equipe dessa pessoa serão apagados. Os prompts públicos e de equipe, as equipes, as categorias e as etiquetas dela continuam, com o usuário System como autor.
+      empty_message: Cadastre um usuário para dar acesso ao Prompto.
+      empty_title: Nenhum usuário cadastrado
       new_button: Cadastrar usuário
       role_header: Tipo de acesso
-      search_placeholder: Buscar usuário
       title: Usuários
     new:
       submit: Criar usuário

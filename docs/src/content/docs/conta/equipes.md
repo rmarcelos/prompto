@@ -7,13 +7,15 @@ sidebar:
 
 Os times reúnem pessoas que compartilham prompts entre si. Um prompt com a visibilidade **Equipe** só aparece para os membros dos times escolhidos pelo autor.
 
+## Ver os times
+
+Em **Times**, no menu do topo, fica a lista de todos os times, com o número de membros e de prompts vinculados de cada um. **Mostrar** abre a página do time, com os membros. **Editar** e **Deletar** só aparecem nos times que você [gerencia](#gerenciar-um-time).
+
 ## Criar um time
 
-Qualquer pessoa pode criar um time. No menu da conta, abra **Alterar dados**, clique em **Times** e depois em **Criar time**. Dê um nome ao time e clique em **Criar time**.
+Qualquer pessoa pode criar um time: em **Times**, clique em **Criar time**, dê um nome ao time e clique em **Criar time**. O mesmo botão aparece no menu da conta, em **Alterar dados** > **Times**.
 
 Quem cria o time vira **Moderador do time** e não pode ser removido dele.
-
-A lista de todos os times fica em **Times**, no menu do topo (para administradores) ou no endereço `/teams`.
 
 ## Entrar e sair de um time
 
@@ -29,7 +31,7 @@ Na página do time, o moderador do time e os administradores podem:
 - trocar o perfil de um membro (**Atualizar perfil**) ou **Remover** um membro;
 - mudar o nome do time ou excluí-lo.
 
-Os outros membros veem a lista de membros, sem os e-mails, mas não gerenciam o time.
+As outras pessoas veem a página do time e a lista de membros, sem os e-mails, mas não gerenciam o time.
 
 ## Prompts do time
 

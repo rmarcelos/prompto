@@ -40,7 +40,8 @@
 
 </style>
 
-<% role_options = [[t('users.edit.roles.admin'), 'admin'], [t('users.edit.roles.moderator'), 'moderator'], [t('users.edit.roles.user'), 'user']] %>
+<%# Os nomes dos papéis são os mesmos da lista de /users (activerecord.attributes.user/role.*). %>
+<% role_options = %w[admin moderator user].map { |role| [User.human_attribute_name("role.#{role}"), role] } %>
 
 <div class="container-edited py-5">
 
