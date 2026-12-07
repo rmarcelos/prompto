@@ -247,13 +247,9 @@ pt-BR:
   flashes:
     forbidden: Você não tem permissão para fazer isso.
     record_not_found: Registro não encontrado.
-  help:
-    show:
-      title: Ajuda
   layouts:
     header:
       help: Ajuda
-      login: Entrar
       navigation_aria: Navegação principal
       prompts: Prompts
       teams: Times

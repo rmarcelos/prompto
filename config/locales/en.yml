@@ -247,13 +247,9 @@ en:
   flashes:
     forbidden: You are not allowed to do that.
     record_not_found: Record not found.
-  help:
-    show:
-      title: Help
   layouts:
     header:
       help: Help
-      login: Log in
       navigation_aria: Main navigation
       prompts: Prompts
       teams: Teams

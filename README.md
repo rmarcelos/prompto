@@ -8,6 +8,7 @@ Aplicação Rails 8 com Propshaft, Turbo, Vue 3 via CDN, PostgreSQL e ActiveStor
 - PostgreSQL 17+
 - libvips 8.13+
 - Docker com o Compose v2 (`docker compose`) para execução containerizada
+- Node.js 22.23.4+ só para editar a [Ajuda](#ajuda-help) fora do Docker
 
 ## Windows e fim de linha
 
@@ -105,6 +106,33 @@ docker compose run --rm web bin/bundler-audit
 O banco de teste não recebe seed: os testes usam fixtures.
 
 O `bin/brakeman` (o mesmo do CI) roda com `--ensure-latest`: quando sai uma versão nova do Brakeman, ele para com código 5 e a mensagem "is not the latest version", sem analisar nada. Nesse caso, atualize a gem (`docker compose run --rm web bundle update --conservative brakeman`, que só muda o `Gemfile.lock`) e, até a atualização entrar, use `docker compose run --rm web bundle exec brakeman --no-pager`. Código 3 é outra coisa: a análise rodou e achou avisos.
+
+## Ajuda (`/help`)
+
+A Ajuda é um site estático feito com [Starlight](https://starlight.astro.build) (Astro), na pasta `docs/`. As páginas são arquivos Markdown em `docs/src/content/docs/`: cada pasta é uma seção do menu lateral (as seções ficam em `docs/astro.config.mjs`), e a ordem das páginas dentro da seção vem do `sidebar.order` de cada uma. Nos links entre páginas, use o caminho completo, com `/help/` na frente (por exemplo, `/help/conta/perfil/`).
+
+### Escrever as páginas
+
+Com Node.js 22.23.4 ou mais novo (o mínimo do Astro):
+
+```sh
+cd docs
+npm install
+npm run dev    # http://localhost:4321/help/, recarrega a página ao salvar
+```
+
+A busca só funciona no site gerado. Para conferir o site como ele vai ficar, rode `npm run build` (o mesmo comando do CI, que quebra se uma página tiver erro) e depois `npm run preview`.
+
+### Como a Ajuda chega em `/help`
+
+- **Produção:** o estágio `docs` do `Dockerfile` roda `npm ci && npm run build` em `docs/` e copia o site gerado para `public/help` na imagem. O Rails serve esses arquivos como estáticos (`ActionDispatch::Static`), sem login e sem rota: `/help` e `/help/` abrem `public/help/index.html`. Os arquivos de `public/` saem com cache de 1 ano, mas o de `/help` é exceção: o middleware de `config/initializers/help_cache_control.rb` manda `no-cache` em tudo de `/help`, menos em `/help/_astro/` (que tem hash no nome), para que um deploy não deixe a Ajuda velha no navegador.
+- **Desenvolvimento (`docker compose up`):** `public/help` não vem no repositório (está no `.gitignore`), e sem ele o link **Ajuda** do app dá 404. Para ver a Ajuda dentro do app, gere o site lá com o mesmo estágio do `Dockerfile` (não precisa de Node no computador):
+
+  ```sh
+  docker build --target docs-dist --output public/help .
+  ```
+
+  Rode de novo depois de mudar as páginas. O comando sobrescreve os arquivos, mas não apaga os que saíram: se você renomear ou apagar uma página, apague `public/help` antes.
 
 ## Seeds
 

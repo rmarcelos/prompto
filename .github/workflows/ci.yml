@@ -48,6 +48,28 @@ jobs:
       - name: Validate importmap configuration
         run: bin/rails runner 'Rails.application.importmap'
 
+  docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Build the help site (Starlight, served at /help)
+        run: npm ci && npm run build
+
   lint:
     runs-on: ubuntu-latest
     env:
