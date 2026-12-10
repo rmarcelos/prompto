@@ -20,6 +20,7 @@
     data-selected-tag-ids="<%= json_escape((@prompt.tag_ids.presence || []).map(&:to_s).to_json) %>"
     data-selected-category-id="<%= @prompt.category_id %>"
     data-selected-category-name="<%= @prompt.try(:category)&.name.to_s %>"
+    data-categories-path="<%= categories_path %>"
     data-author-name="<%= prompt_author_label(@prompt, current_user) %>"
     data-is-anonymous="<%= @prompt.is_anonymous? %>"
     data-is-editing="<%= @prompt.persisted? %>"
@@ -78,21 +79,30 @@
 
                     <div class="toolbar-actions">
                         <% if @can_edit_fields %>
-                            <div class="category-combobox app-dropdown" :style="categoryComboboxStyle">
+                            <%# B4: o nome digitado e os nomes da lista são texto de usuário: só por v-model e v-text (T2A).
+                                O focusout fica no combobox inteiro: o Tab passa pelo campo, pelo × e pelas opções sem
+                                fechar a lista, e só a saída do combobox devolve o texto. O mousedown.prevent na lista e
+                                no botão mantém o foco no campo ao clicar (no Safari, o botão clicado não recebe foco).
+                                Esc e as setas com o foco numa opção passam pelo handleCategoryMenuKeydown, antes do Bootstrap. %>
+                            <div class="category-combobox app-dropdown" :style="categoryComboboxStyle" ref="categoryCombobox" @focusout="handleCategoryFocusout" @keydown.esc="closeCategoryResults">
                                 <input
                                     v-model.trim="categoryQuery"
                                     type="text"
                                     class="form-control form-control-sm toolbar-input category-combobox-input"
                                     placeholder="<%= t('prompts.editor.category_placeholder') %>"
+                                    maxlength="<%= Category::NAME_MAX_LENGTH %>"
+                                    autocomplete="off"
                                     ref="categoryComboboxInput"
                                     :disabled="!canEditFields"
                                     @input="handleCategoryInput"
+                                    @keydown.enter="handleCategoryEnter"
                                 >
 
                                 <button
                                     type="button"
                                     class="category-combobox-action"
                                     :disabled="!canEditFields"
+                                    @mousedown.prevent
                                     @click="handleCategoryAction"
                                     :aria-expanded="String(showCategoryResults)"
                                     :aria-label="categoryActionAriaLabel"
@@ -100,10 +110,17 @@
                                     <i class="bi" :class="selectedCategoryId ? 'bi-x-lg' : (showCategoryResults ? 'bi-chevron-up' : 'bi-chevron-down')"></i>
                                 </button>
 
-                                <ul v-if="showCategoryResults && displayCategories.length" class="dropdown-menu category-search-menu app-dropdown__menu show">
+                                <ul v-if="showCategoryResults && (displayCategories.length || newCategoryName)" class="dropdown-menu category-search-menu app-dropdown__menu show" @mousedown.prevent>
                                     <li v-for="category in displayCategories" :key="category.id">
                                         <button type="button" class="dropdown-item app-dropdown__item" @click="selectCategory(category)">
                                             <span v-text="category.name"></span>
+                                        </button>
+                                    </li>
+                                    <%# aria-disabled, e não disabled: o botão focado pelo teclado continua com o foco durante o pedido. %>
+                                    <li v-if="newCategoryName">
+                                        <button type="button" class="dropdown-item app-dropdown__item text-wrap text-break" :class="{ disabled: categoryRequestInFlight }" :aria-disabled="String(categoryRequestInFlight)" @click="createCategory">
+                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+                                            <span v-text="createCategoryLabel"></span>
                                         </button>
                                     </li>
                                 </ul>

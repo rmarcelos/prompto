@@ -164,6 +164,12 @@
 			return normalizedText;
 		};
 
+		// B4: nomes de categoria comparados sem caixa e sem acento ("márketing" acha "Marketing"). O servidor
+		// normaliza os espaços (squish) e não deixa repetir o nome em outra caixa.
+		const squishText = (text) => text.trim().replace(/\s+/g, ' ');
+		const foldText = (text) => squishText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+		const sameCategoryName = (left, right) => left.localeCompare(right, 'pt-BR', { sensitivity: 'base' }) === 0;
+
 		const placeCaretAtEnd = (element) => {
 			const selection = window.getSelection();
 
@@ -212,6 +218,8 @@
 				visibilityTeam: "<%= j t('prompts.vue.visibility.team') %>",
 				categoryActionOpen: "<%= j t('prompts.editor.category_action.open') %>",
 				categoryActionRemoveAndOpen: "<%= j t('prompts.editor.category_action.remove_and_open') %>",
+				categoryCreate: "<%= j t('prompts.editor.category_create', name: '__NAME__') %>",
+				categoryCreateError: "<%= j t('prompts.editor.category_create_error') %>",
 				copyFeedbackSuccess: "<%= j t('prompts.editor.copy_feedback.success') %>",
 				copyFeedbackError: "<%= j t('prompts.editor.copy_feedback.error') %>",
 				commentPromptExistingFeedback: "<%= j [t('prompts.comments_section.single_comment_title'), t('prompts.comments_section.single_comment_body')].join(' ') %>",
@@ -239,6 +247,7 @@
 			const canToggleFavorite = parseBooleanFlag(root.dataset.canToggleFavorite, false);
 			const selectedCategoryId = root.dataset.selectedCategoryId || '';
 			const selectedCategoryName = root.dataset.selectedCategoryName || '';
+			const categoriesPath = root.dataset.categoriesPath || '';
 			const selectedTagIds = JSON.parse(root.dataset.selectedTagIds || '[]');
 			const selectedTeamIds = JSON.parse(root.dataset.selectedTeamIds || '[]');
 			const authorName = root.dataset.authorName || translations.authorDefaultName;
@@ -277,6 +286,8 @@
 						copyFeedbackTimeoutId: null,
 						copyContent,
 						categoryComboboxWidth: null,
+						categoryRequestInFlight: false,
+						submitAfterCategoryRequest: false,
 						bypassEditConfirmation: false,
 						selectedCategoryId,
 						selectedTagIds,
@@ -408,8 +419,28 @@
 						};
 					},
 
+					selectedCategory() {
+						return this.categories.find((category) => String(category.id) === String(this.selectedCategoryId));
+					},
+
+					// B4: sem categoria com o mesmo nome (sem caixa e sem acento), a última opção da lista cria uma.
+					newCategoryName() {
+						const name = squishText(this.categoryQuery);
+
+						if (!name || this.categories.some((category) => sameCategoryName(category.name, name))) {
+							return '';
+						}
+
+						return name;
+					},
+
+					// O replace com função: o nome digitado pode ter "$&" e outros padrões de substituição.
+					createCategoryLabel() {
+						return translations.categoryCreate.replace('__NAME__', () => this.newCategoryName);
+					},
+
 					displayCategories() {
-						const query = this.categoryQuery.trim().toLowerCase();
+						const query = squishText(this.categoryQuery);
 
 						if (!query) {
 							return this.categories;
@@ -482,6 +513,14 @@
 					handleFormSubmit(event) {
 						if (!this.canEditFields) {
 							event.preventDefault();
+							return;
+						}
+
+						// B4: com uma categoria sendo criada, o envio espera a resposta (resumeSubmitAfterCategoryRequest)
+						// para o prompt ir com a categoria nova, e não com a anterior.
+						if (this.categoryRequestInFlight) {
+							event.preventDefault();
+							this.submitAfterCategoryRequest = true;
 							return;
 						}
 
@@ -571,24 +610,26 @@
 						}
 					},
 
+					// B4: sem caixa e sem acento. O nome igual (o mesmo critério da opção de criar) vem primeiro.
 					categoryMatchScore(categoryName, query) {
-						const normalizedName = categoryName.toLowerCase();
-
-						if (normalizedName === query) {
+						if (sameCategoryName(categoryName, query)) {
 							return 0;
 						}
 
-						if (normalizedName.startsWith(query)) {
+						const normalizedName = foldText(categoryName);
+						const normalizedQuery = foldText(query);
+
+						if (normalizedName.startsWith(normalizedQuery)) {
 							return 1;
 						}
 
-						const includesIndex = normalizedName.indexOf(query);
+						const includesIndex = normalizedName.indexOf(normalizedQuery);
 
 						if (includesIndex >= 0) {
 							return 10 + includesIndex;
 						}
 
-						const queryTokens = query.split(/\s+/).filter(Boolean);
+						const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
 						const allTokensMatch = queryTokens.length > 0 && queryTokens.every((token) => normalizedName.includes(token));
 
 						if (allTokensMatch) {
@@ -694,15 +735,150 @@
 						this.selectedTagIds = [...this.selectedTagIds, normalizedTagId];
 					},
 
+					// B4: digitar só filtra a lista. A categoria escolhida muda ao escolher uma opção (clique ou Enter)
+					// ou no ×, nunca em silêncio.
 					handleCategoryInput() {
 						if (!this.canEditFields) {
 							return;
 						}
 
-						this.showCategoryResults = this.categoryQuery.trim().length > 0;
-						const exactMatch = this.categories.find((category) => category.name === this.categoryQuery);
-						this.selectedCategoryId = exactMatch ? String(exactMatch.id) : '';
+						this.showCategoryResults = this.categoryQuery.length > 0;
 						this.updateCategoryComboboxWidth();
+					},
+
+					// Enter escolhe a primeira opção da lista aberta (a de criar, se for a única) e nunca envia o formulário.
+					handleCategoryEnter(event) {
+						if (event.isComposing) {
+							return;
+						}
+
+						event.preventDefault();
+
+						if (!this.canEditFields || !this.showCategoryResults) {
+							return;
+						}
+
+						const [firstCategory] = this.displayCategories;
+
+						if (firstCategory) {
+							this.selectCategory(firstCategory);
+						} else if (this.newCategoryName) {
+							this.createCategory();
+						}
+					},
+
+					// Esc, no campo ou numa opção, fecha a lista.
+					closeCategoryResults() {
+						this.focusCategoryInputFromCombobox();
+						this.showCategoryResults = false;
+					},
+
+					// O Bootstrap trata Esc e as setas dentro de todo .dropdown-menu na captura do document e, sem um botão
+					// data-bs-toggle, quebra (TypeError no console). A captura no window vem antes: com o foco numa opção da
+					// lista, o evento para aqui e o Esc fecha a lista.
+					handleCategoryMenuKeydown(event) {
+						const menu = this.$refs.categoryCombobox?.querySelector('.dropdown-menu');
+
+						if (!['Escape', 'ArrowUp', 'ArrowDown'].includes(event.key) || !menu?.contains(event.target)) {
+							return;
+						}
+
+						event.stopPropagation();
+
+						if (event.key === 'Escape') {
+							this.closeCategoryResults();
+						}
+					},
+
+					// Com o foco numa opção ou no × (teclado), ele volta para o campo antes de a lista fechar, para não cair
+					// no <body> quando o botão focado sai da página.
+					focusCategoryInputFromCombobox() {
+						const input = this.$refs.categoryComboboxInput;
+
+						if (input && document.activeElement !== input && this.$refs.categoryCombobox?.contains(document.activeElement)) {
+							input.focus();
+						}
+					},
+
+					// Saída do combobox sem escolher: o texto volta para a categoria escolhida e a lista fecha. O foco que passa
+					// entre o campo, o × e as opções (Tab) não conta. Se só a janela perdeu o foco, o elemento continua ativo e
+					// nada muda.
+					handleCategoryFocusout(event) {
+						const combobox = event.currentTarget;
+
+						if (combobox.contains(event.relatedTarget) || combobox.contains(document.activeElement)) {
+							return;
+						}
+
+						this.categoryQuery = this.selectedCategory?.name || '';
+						this.showCategoryResults = false;
+					},
+
+					// B4: cria a categoria digitada. O servidor devolve a nova (201) ou a que já existe com o mesmo nome em
+					// outra caixa (200); ela entra na lista, se faltar, e fica escolhida.
+					async createCategory() {
+						const name = this.newCategoryName;
+
+						if (!this.canEditFields || !name || !categoriesPath || this.categoryRequestInFlight) {
+							return;
+						}
+
+						const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+						let created = false;
+						this.categoryRequestInFlight = true;
+
+						try {
+							const response = await fetch(categoriesPath, {
+								method: 'POST',
+								headers: {
+									'Accept': 'application/json',
+									'Content-Type': 'application/json',
+									'X-CSRF-Token': csrfToken,
+									'X-Requested-With': 'XMLHttpRequest'
+								},
+								body: JSON.stringify({ category: { name } })
+							});
+							const payload = await response.json().catch(() => ({}));
+
+							if (!response.ok) {
+								const details = Array.isArray(payload.errors) ? payload.errors.join(' ') : '';
+								renderTransientAlert([translations.categoryCreateError, details].filter(Boolean).join(' '), 'error');
+								return;
+							}
+
+							const category = { id: payload.id, name: payload.name };
+
+							if (!this.categories.some((item) => String(item.id) === String(category.id))) {
+								this.categories = [...this.categories, category].sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+							}
+
+							this.selectCategory(category);
+							created = true;
+						} catch (error) {
+							renderTransientAlert(translations.categoryCreateError, 'error');
+						} finally {
+							this.categoryRequestInFlight = false;
+							this.resumeSubmitAfterCategoryRequest(created);
+						}
+					},
+
+					// B4: o envio pedido durante a criação (handleFormSubmit) segue depois dela, com a categoria nova já no
+					// campo oculto: um clique em Salvar abre a confirmação, e um Confirmar envia. Se a criação falhou, o envio
+					// é cancelado (o aviso de erro fica na tela e a escolha anterior continua).
+					async resumeSubmitAfterCategoryRequest(created) {
+						if (!this.submitAfterCategoryRequest) {
+							return;
+						}
+
+						this.submitAfterCategoryRequest = false;
+
+						if (!created) {
+							this.bypassEditConfirmation = false;
+							return;
+						}
+
+						await this.$nextTick();
+						this.$refs.promptForm?.requestSubmit();
 					},
 
 					toggleCategoryDropdown() {
@@ -723,6 +899,7 @@
 							this.categoryQuery = '';
 							this.showCategoryResults = true;
 							this.updateCategoryComboboxWidth();
+							this.$refs.categoryComboboxInput?.focus();
 							return;
 						}
 
@@ -741,6 +918,7 @@
 					},
 
 					selectCategory(category) {
+						this.focusCategoryInputFromCombobox();
 						this.selectedCategoryId = String(category.id);
 						this.categoryQuery = category.name;
 						this.showCategoryResults = false;
@@ -811,6 +989,7 @@
 					this.resizeContent();
 					this.updateCategoryComboboxWidth();
 					document.addEventListener("mousedown", this.handleOutsideClick);
+					window.addEventListener("keydown", this.handleCategoryMenuKeydown, { capture: true, signal });
 					nextTick(() => {
 						this.resizeContent();
 						this.updateCategoryComboboxWidth();

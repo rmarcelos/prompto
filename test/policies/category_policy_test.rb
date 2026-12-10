@@ -1,7 +1,8 @@
 require_relative "policy_test_case"
 
 # D3: qualquer logado cria categoria pelo editor; admin e moderador gerenciam (listam na página de
-# gestão, renomeiam, mesclam e excluem). Ainda sem controller: chega na T30/T32.
+# gestão, renomeiam, mesclam e excluem). O create? vale no CategoriesController (T30); o resto chega com a
+# página de gestão (T32).
 class CategoryPolicyTest < PolicyTestCase
   test "criar pelo editor e gerenciar na página de gestão" do
     category = create_category(actor(:comum))

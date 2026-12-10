@@ -116,6 +116,11 @@ en:
       tag: Tag
       team: Team
       user: User
+  categories:
+    flashes:
+      create:
+        existing: The category “%{name}” already exists.
+        success: Category “%{name}” created.
   comment_votes:
     flashes:
       create:
@@ -312,6 +317,8 @@ en:
       category_action:
         open: Open category list
         remove_and_open: Remove the selected category and open the list
+      category_create: Create category “%{name}”
+      category_create_error: The category could not be created.
       category_link_aria: Filter prompts in category %{category}
       category_placeholder: Search category...
       comment_prompt: Comment Prompt

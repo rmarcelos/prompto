@@ -86,6 +86,24 @@ class PromptEditorTemplateInjectionTest < ActionDispatch::IntegrationTest
     assert_user_text_protected "descricao-nova", "conteudo", "categoria", "comentario", "comentarista"
   end
 
+  # B4 (T30): o combobox cria categoria pelo editor. O nome digitado, o rótulo "Criar categoria “…”" e os nomes
+  # da lista são montados no navegador, fora do HTML do servidor: aqui se confere que o template do combobox só
+  # os recebe por v-text (sem {{ }} nem v-html). A prova com {{ 1+1 }} e <b> no navegador está no relatório.
+  test "B4: o combobox de categoria mostra os nomes e a opção de criar só por v-text" do
+    sign_in @author
+
+    get new_prompt_path
+
+    assert_response :success
+    root = editor_root
+    combobox = root.at_css(".category-combobox")
+    assert combobox, "combobox de categoria não encontrado"
+    assert_includes root["data-categories"], payload("categoria")
+    assert_empty combobox.xpath(".//text()").map(&:content).grep(/\{\{/), "{{ }} no template do combobox"
+    assert_empty combobox.css("[v-html]").map { |element| element_label(element) }, "v-html no combobox"
+    assert_equal %w[category.name createCategoryLabel], combobox.css("li span").map { |span| span["v-text"] }
+  end
+
   private
 
   # Um texto com {{ }} por campo. No navegador, sem v-pre, o Vue tentaria chamar t2a(...).

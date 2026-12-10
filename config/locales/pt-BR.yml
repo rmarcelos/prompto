@@ -116,6 +116,11 @@ pt-BR:
       tag: Tag
       team: Time
       user: Usuário
+  categories:
+    flashes:
+      create:
+        existing: A categoria “%{name}” já existe.
+        success: Categoria “%{name}” criada.
   comment_votes:
     flashes:
       create:
@@ -312,6 +317,8 @@ pt-BR:
       category_action:
         open: Abrir lista de categorias
         remove_and_open: Remover categoria selecionada e abrir lista
+      category_create: Criar categoria “%{name}”
+      category_create_error: Não foi possível criar a categoria.
       category_link_aria: Filtrar prompts da categoria %{category}
       category_placeholder: Buscar categoria...
       comment_prompt: Comentar Prompt
