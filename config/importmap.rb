@@ -1,6 +1,4 @@
 pin "application"
-pin "dompurify" # @3.5.1
-pin "help_grid_editor"
 # O lib/index.js publicado só reexporta dezenas de arquivos relativos e não funciona baixado sozinho;
 # este é um build em arquivo único (a origem está na 1ª linha do arquivo). Um `importmap pristine`
 # ou `update` traria o índice de volta e quebraria os dropdowns do Bootstrap.

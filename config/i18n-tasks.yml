@@ -1,0 +1,59 @@
+# i18n-tasks confere os locales: https://github.com/glebm/i18n-tasks
+#   bundle exec i18n-tasks health     # tudo de uma vez (é o que o test/i18n_test.rb cobre)
+#   bundle exec i18n-tasks missing    # chave usada no código e sem tradução, ou que só existe num dos idiomas
+#   bundle exec i18n-tasks unused     # chave que nenhum código usa
+#   bundle exec i18n-tasks normalize  # ordena as chaves dos dois arquivos (rode depois de editar)
+
+# A interface é em pt-BR (D8); o en acompanha com as mesmas chaves.
+base_locale: pt-BR
+locales: [pt-BR, en]
+
+data:
+  read:
+    - config/locales/%{locale}.yml
+  write:
+    - config/locales/%{locale}.yml
+  yaml:
+    write:
+      # não quebra as linhas longas
+      line_width: -1
+
+search:
+  paths:
+    - app/
+  exclude:
+    - app/assets/images
+    - app/assets/builds
+    - app/javascript/vendor
+
+# Chaves que o Rails e o Devise montam sozinhos, sem t(...) no código do app. Esta lista só evita que elas
+# apareçam como "sem uso": o i18n-tasks não sabe quais o Rails e o Devise precisam, então não acusa as que
+# faltam. Quem confere se o pt-BR tem as mensagens padrão do Rails e as do Devise é o
+# test/integration/error_messages_locale_test.rb.
+ignore_unused:
+  # nomes de model e de atributo (formulários e mensagens de erro), papéis do usuário
+  # (User.human_attribute_name("role.#{role}")) e mensagens de validação por model e atributo
+  - "activerecord.*"
+  # mensagens de validação padrão e o formato "%{attribute} %{message}"
+  - "errors.*"
+  # l(...), time_ago_in_words e Array#to_sentence
+  - "date.*"
+  - "datetime.*"
+  - "time.*"
+  - "support.*"
+  # mensagens do Devise: devise.failure.* (login inválido, sessão expirada) e devise.sessions.*
+  - "devise.*"
+# Chaves que o app monta com interpolação, que o i18n-tasks não enxerga:
+  # prompts/_ranking.html.erb: t("prompts.index.ranking.metrics.#{@ranking_metric}.score", count: ...)
+  - "prompts.index.ranking.metrics.:.score.*"
+  # prompts/_edit_confirmation_modal.html.erb: "prompts.editor.submit_confirmation_modal.#{confirmation_scope}"
+  - "prompts.editor.submit_confirmation_modal.{create,update}.*"
+  # users_controller.rb: t("users.flashes.#{message_scope}.forbidden"), com "update" ou "destroy"
+  - "users.flashes.{update,destroy}.forbidden"
+  # users/show.html.erb chama .one e .other direto, em vez de passar count:
+  - "users.show.count_badge.*"
+# Sem uso no app, mas citadas pelos testes (trocar o teste por texto fixo e então apagar a chave):
+  # test/controllers/prompts_controller_test.rb (o rodapé do card monta "criado por: autor" com created_by_label)
+  - "prompts.card.footer.created_by"
+  # test/controllers/prompts_controller_test.rb (confere que o botão "Compartilhar" não aparece)
+  - "prompts.editor.share"

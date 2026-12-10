@@ -70,6 +70,40 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     assert team.team_users.exists?(user: user, is_group_mod: true)
   end
 
+  test "B1: create de equipe inválido responde 422 e mostra o erro em role=alert" do
+    user = User.create!(email: "team-create-invalid@example.com", name: "Team Invalid Creator", role: "user", password: "123456", password_confirmation: "123456")
+
+    sign_in user
+
+    assert_no_difference("Team.count") do
+      post teams_path, params: { team: { name: "" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", 1
+    Team.new(name: "").tap(&:valid?).errors.full_messages_for(:name).each do |message|
+      assert_select "[role=alert] li", text: message, count: 1
+    end
+  end
+
+  test "B1: renomear a equipe com nome vazio mostra o erro em role=alert no editor do nome" do
+    user = User.create!(email: "team-update-invalid@example.com", name: "Team Invalid Manager", role: "user", password: "123456", password_confirmation: "123456")
+    team = Team.create!(name: "Equipe Sem Nome", creator: user, updater: user)
+    team.team_users.create!(user: user, is_group_mod: true)
+
+    sign_in user
+
+    patch team_path(team), params: { team: { name: "" } }
+
+    assert_response :unprocessable_entity
+    # O wrapper data-team-name-errors é o que o "Cancelar" do editor do nome remove.
+    assert_select "#team-name-form [data-team-name-errors] [role=alert]", 1
+    Team.new(name: "").tap(&:valid?).errors.full_messages_for(:name).each do |message|
+      assert_select "[role=alert] li", text: message, count: 1
+    end
+    assert_equal "Equipe Sem Nome", team.reload.name
+  end
+
   test "creator can update the team name" do
     user = User.create!(email: "team-update@example.com", name: "Team Manager", role: "user", password: "123456", password_confirmation: "123456")
     team = Team.create!(name: "Equipe Antiga", creator: user, updater: user)

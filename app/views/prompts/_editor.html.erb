@@ -1,8 +1,17 @@
+<%# T2A: o Vue usa o conteúdo desta raiz como template, compilado no navegador. O ERB escapa < e >, mas
+    não {{ }}: texto de usuário fora de um elemento com v-pre vira expressão do Vue (XSS armazenado).
+    Regra até a T45: todo texto de usuário (título, descrição, conteúdo, comentário, nomes de autor,
+    categoria e equipe) fica dentro de um elemento com v-pre, e nada dentro dele usa diretiva do Vue
+    (:attr, @evento, v-*, ref). Nos trechos reativos, o texto vem do estado, por v-text.
+    O teste de regressão é test/integration/prompt_editor_template_injection_test.rb. %>
+<%# @can_edit_fields (sempre booleano no controller) é a única fonte, no servidor e no Vue (data-can-edit-fields). %>
+<%# B6: data-copy-content é o texto puro do prompt salvo (prompt_plain_text), em atributo estático, sem j. Quem
+    edita copia o texto calculado a partir do HTML atual do editor (htmlToPlainText, em _vue_app). %>
 <div
     class="prompts-new-page"
     id="prompt-form-app"
     v-cloak
-    data-can-edit-fields="<%= !@can_edit_fields.nil? ? @can_edit_fields : true %>"
+    data-can-edit-fields="<%= @can_edit_fields.present? %>"
     data-is-author="<%= !@is_prompt_author.nil? ? @is_prompt_author : false %>"
     data-categories="<%= json_escape((@categories || []).map { |category| { id: category.id, name: category.name } }.to_json) %>"
     data-available-teams="<%= json_escape((@available_teams || []).map { |team| { id: team.id, name: team.name } }.to_json) %>"
@@ -19,7 +28,7 @@
     data-can-toggle-favorite="<%= defined?(@can_toggle_favorite) ? @can_toggle_favorite : false %>"
     data-favorite-path="<%= @prompt.persisted? ? prompt_favorite_path(@prompt) : '' %>"
     data-favorite-return-path="<%= @prompt.persisted? ? prompt_path(@prompt) : '' %>"
-    data-copy-content="<%= j rich_text_plain_text(@prompt.content) %>"
+    data-copy-content="<%= prompt_plain_text(@prompt.content) %>"
     data-visibility="<%= @prompt.visibility.presence || "private" %>"
 >
     <% category_filter_path = if @prompt.persisted? && @prompt.category_id.present?
@@ -27,7 +36,7 @@
     end %>
 
     <div class="container py-5 page-shell">
-        <div class="breadcrumb-custom">
+        <div class="breadcrumb-custom" v-pre>
             <i class="bi bi-chevron-left me-1"></i>
             <%= link_to t('prompts.editor.breadcrumb.prompts'), prompts_path, class: "fw-medium" %>
             <span class="mx-2">/</span>
@@ -42,7 +51,8 @@
             <% end %>
         </div>
 
-        <%= render "validation_messages" %>
+        <%# Único bloco de erros do editor (B3): não repetir a lista dentro do formulário. %>
+        <div v-pre><%= render "shared/form_errors", record: @prompt %></div>
         <div class="card main-card p-4 mb-4">
             <%= form_with(model: @prompt, data: { turbo: false }, html: { "@submit" => "handleFormSubmit", "ref" => "promptForm" }) do |form| %>
                 <div class="page-toolbar">
@@ -99,7 +109,7 @@
                                 </ul>
                             </div>
                         <% elsif category_filter_path.present? %>
-                            <%= link_to category_filter_path, class: 'category-combobox-link', aria: { label: t('prompts.editor.category_link_aria', category: @prompt.category.name) } do %>
+                            <%= link_to category_filter_path, class: 'category-combobox-link', aria: { label: t('prompts.editor.category_link_aria', category: @prompt.category.name) }, "v-pre" => "" do %>
                                 <span><%= @prompt.category.name %></span>
                                 <i class="bi bi-arrow-up-right"></i>
                             <% end %>
@@ -127,17 +137,6 @@
                         </div>
                     </div>
 
-                    <% if @prompt.errors.any? %>
-                        <div class="error-explanation">
-                                <h2><%= t('prompts.editor.error_explanation', count: @prompt.errors.count) %></h2>
-                            <ul>
-                                <% @prompt.errors.full_messages.each do |message| %>
-                                    <li><%= message %></li>
-                                <% end %>
-                            </ul>
-                        </div>
-                    <% end %>
-
                     <div class="mb-3">
                         <%= form.hidden_field :is_anonymous, ":value" => "isAnonymous ? 'true' : 'false'" %>
                         <%= form.label :title, Prompt.human_attribute_name(:title), class: "form-label-custom" %>
@@ -146,14 +145,16 @@
 
                     <div class="mb-3">
                         <%= form.label :description, Prompt.human_attribute_name(:description), class: "form-label-custom" %>
-                        <%= form.text_area :description, class: "form-control-custom", placeholder: t('prompts.editor.description_placeholder'), required: true, ":disabled" => "!canEditFields" %>
+                        <%# O conteúdo do textarea também é compilado pelo Vue: v-pre, e o disabled vem do servidor. %>
+                        <%= form.text_area :description, class: "form-control-custom", placeholder: t('prompts.editor.description_placeholder'), required: true, disabled: !@can_edit_fields, "v-pre" => "" %>
                     </div>
 
                     <div class="mb-3">
                         <%= form.hidden_field :category_id, "v-model" => "selectedCategoryId" %>
                         <%= form.label :content, Prompt.human_attribute_name(:content), class: "form-label-custom" %>
                         <% if @can_edit_fields %>
-                            <div class="rich-editor-shell" data-rich-editor-shell>
+                            <%# v-pre: o Vue não lê este trecho. O JS acha o textarea por data-prompt-content (sem ref). %>
+                            <div class="rich-editor-shell" data-rich-editor-shell v-pre>
                                 <div class="rich-editor-toolbar" data-rich-editor-toolbar>
                                     <button type="button" class="rich-editor-button" data-rich-editor-command="bold" aria-label="<%= t('prompts.editor.formatting.bold') %>"><i class="bi bi-type-bold"></i></button>
                                     <button type="button" class="rich-editor-button" data-rich-editor-command="italic" aria-label="<%= t('prompts.editor.formatting.italic') %>"><i class="bi bi-type-italic"></i></button>
@@ -167,15 +168,13 @@
                                     class: "rich-editor-source",
                                     placeholder: t('prompts.editor.content_placeholder'),
                                     required: true,
-                                    "ref" => "contentField",
                                     "data-prompt-content" => "true",
-                                    "data-rich-editor-source" => "true",
-                                    ":disabled" => "!canEditFields" %>
+                                    "data-rich-editor-source" => "true" %>
                             </div>
 
                             <p class="rich-text-hint mb-0"><%= t('prompts.editor.formatting.hint') %></p>
                         <% else %>
-                            <div class="prompt-rich-content form-control-custom is-readonly" data-prompt-content-preview>
+                            <div class="prompt-rich-content form-control-custom is-readonly" data-prompt-content-preview v-pre>
                                 <%= render_prompt_rich_text(@prompt.content) %>
                             </div>
                         <% end %>
@@ -255,7 +254,7 @@
                         <% end %>
                     </div>
 
-                    <div class="prompt-team-shares-list">
+                    <div class="prompt-team-shares-list" v-pre>
                         <% @prompt_team_shares.each do |prompt_team| %>
                             <%# O autor remove equipes desmarcando no modal de equipes e salvando; o botão aqui é de quem gerencia a equipe sem ser o autor. %>
                             <% removable_by_current_user = !@can_edit_fields && policy(prompt_team).destroy? %>
@@ -289,7 +288,7 @@
         </div>
 
         <% if @can_destroy_prompt %>
-            <div class="d-flex justify-content-end mb-4">
+            <div class="d-flex justify-content-end mb-4" v-pre>
                 <%= render partial: 'shared/delete_confirmation_modal', locals: {
                     trigger_label: t('prompts.actions.delete'),
                     trigger_class: 'btn btn-outline-danger',

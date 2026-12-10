@@ -40,9 +40,12 @@
 
 </style>
 
-<% role_options = [[t('users.edit.roles.admin'), 'admin'], [t('users.edit.roles.moderator'), 'moderator'], [t('users.edit.roles.user'), 'user']] %>
+<%# Os nomes dos papéis são os mesmos da lista de /users (activerecord.attributes.user/role.*). %>
+<% role_options = %w[admin moderator user].map { |role| [User.human_attribute_name("role.#{role}"), role] } %>
 
-<div class="container-edited py-5" style="max-width: <% max_width %>;">
+<div class="container-edited py-5">
+
+    <%= render "shared/form_errors", record: @user %>
 
     <%= form_with model: @user, local: true do |form| %>
         <div class="row">
@@ -56,7 +59,7 @@
             <div class="col-6">
                 <div class="mb-3">
                     <%= form.label :email, class: 'form-label fw-semibold' %>
-                    <%= form.text_field :email, class: 'form-control', required: true %>
+                    <%= form.email_field :email, class: 'form-control', required: true, autocomplete: 'email' %>
                 </div>
             </div>
         </div>
@@ -84,7 +87,11 @@
             <div class="col-6">
                 <div class="mb-3">
                     <%= form.label :password, class: 'form-label fw-semibold' %>
-                    <%= form.password_field :password, class: 'form-control', autocomplete: 'new-password', required: !@user.persisted? %>
+                    <%= form.password_field :password, class: 'form-control', autocomplete: 'new-password', required: !@user.persisted?, aria: { describedby: 'user_password_hint' } %>
+                    <div class="form-text" id="user_password_hint">
+                        <%= t('users.edit.password_hint') if @user.persisted? %>
+                        <%= t('users.form.password_hint', minimum: Devise.password_length.min) %>
+                    </div>
                 </div>
             </div>
 

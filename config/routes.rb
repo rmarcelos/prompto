@@ -20,7 +20,8 @@ Rails.application.routes.draw do
     resources :team_users, only: [:create, :update, :destroy], param: :user_id
   end
 
-  get 'help', to: 'help#show'
+  # A Ajuda (/help) não passa pelas rotas: é o site estático de docs/, copiado para public/help na
+  # imagem de produção e servido pelo ActionDispatch::Static.
 
   resources :prompts do
     resource :favorite, only: [:create, :destroy]

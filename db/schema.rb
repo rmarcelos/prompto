@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -87,33 +87,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_020000) do
     t.index ["prompt_id"], name: "index_favorites_on_prompt_id"
     t.index ["user_id", "prompt_id"], name: "index_favorites_on_user_id_and_prompt_id"
     t.index ["user_id"], name: "index_favorites_on_user_id"
-  end
-
-  create_table "help_blocks", force: :cascade do |t|
-    t.text "body", null: false
-    t.integer "column_span", default: 1, null: false
-    t.integer "column_start", default: 1, null: false
-    t.datetime "created_at", null: false
-    t.string "locale", default: "pt-BR", null: false
-    t.integer "row_span", default: 1, null: false
-    t.integer "row_start", default: 1, null: false
-    t.string "style_variant", default: "card", null: false
-    t.datetime "updated_at", null: false
-    t.string "uuid", null: false
-    t.index ["locale", "row_start", "column_start"], name: "index_help_blocks_on_locale_and_row_start_and_column_start"
-    t.index ["row_start", "column_start"], name: "index_help_blocks_on_row_start_and_column_start"
-    t.index ["uuid"], name: "index_help_blocks_on_uuid", unique: true
-  end
-
-  create_table "help_guide_drafts", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "key", null: false
-    t.string "locale", default: "pt-BR", null: false
-    t.text "payload", default: "{\"blocks\":[]}", null: false
-    t.datetime "published_at"
-    t.datetime "saved_at"
-    t.datetime "updated_at", null: false
-    t.index ["key", "locale"], name: "index_help_guide_drafts_on_key_and_locale", unique: true
   end
 
   create_table "prompt_tags", primary_key: ["prompt_id", "tag_id"], force: :cascade do |t|

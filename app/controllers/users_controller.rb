@@ -38,9 +38,9 @@ class UsersController < ApplicationController
   end
 
   def new
-    # Para que a verificação em new.html.erb '@article.errors.any?' não quebre
+    # Para que a verificação de erros do formulário (shared/_form_errors, 'record.errors.any?') não quebre
     # na primeira vez que a página é carregada, precisamos instanciar um objeto
-    # vazio na ação new no controller article:
+    # vazio na ação new no controller:
 
     @user = User.new
   end
@@ -54,7 +54,8 @@ class UsersController < ApplicationController
       # Automaticamente o rails manda o id do usuário criado pro show
       redirect_to @user
     else
-      render :new
+      # 422: com 200 o Turbo descarta a resposta e o erro não aparece (B1).
+      render :new, status: :unprocessable_entity
     end
   end
 
@@ -170,7 +171,9 @@ class UsersController < ApplicationController
   end
 
   def set_profile_overview_stats
-    created_prompts_scope = profile_created_prompts_scope
+    # T28: para quem não é dono nem admin, o escopo vem de `visible_to`, que tem `distinct`. Somar direto
+    # nele vira SUM(DISTINCT ...) e junta prompts com o mesmo número; pelo id, cada prompt entra uma vez.
+    created_prompts_scope = Prompt.where(id: profile_created_prompts_scope.select(:id))
     @created_prompts_count = created_prompts_scope.count
     @created_prompts_uses_count = created_prompts_scope.sum(:uses_count)
     @created_prompts_favorites_count = created_prompts_scope.sum(:favorites_count)

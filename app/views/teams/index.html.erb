@@ -35,7 +35,9 @@
       <h1 class="h3 mb-0"><%= t('teams.index.title') %></h1>
     </div>
 
-    <%= link_to t('teams.index.new_button'), new_team_path, class: 'btn btn-dark rounded-pill px-4' %>
+    <% if policy(Team).create? %>
+      <%= link_to t('teams.index.new_button'), new_team_path, class: 'btn btn-dark rounded-pill px-4' %>
+    <% end %>
   </div>
 
   <% if @teams.any? %>
@@ -65,8 +67,12 @@
               <td>
                 <div class="d-inline-flex gap-2">
                   <%= link_to t('common.show'), team_path(team), class: 'btn btn-sm btn-outline-dark team-action-button team-neutral-action-button' %>
-                  <% if policy(team).manage? %>
+                  <%# Uma instância por linha: o TeamPolicy guarda o manage?, então update? e destroy? fazem uma consulta só. %>
+                  <% team_policy = policy(team) %>
+                  <% if team_policy.update? %>
                     <%= link_to t('common.edit'), team_path(team, anchor: 'team-name-form'), class: 'btn btn-sm btn-outline-dark team-action-button team-neutral-action-button' %>
+                  <% end %>
+                  <% if team_policy.destroy? %>
                     <%= render partial: 'shared/delete_confirmation_modal', locals: {
                       trigger_label: t('common.delete'),
                       trigger_class: 'btn btn-sm btn-outline-danger',

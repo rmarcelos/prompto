@@ -14,7 +14,6 @@ gem "puma", ">= 5.0"
 gem "importmap-rails"
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
 gem "turbo-rails"
-gem "redcarpet", "~> 3.6"
 
 gem "dartsass-rails"
 gem "bootstrap", "~> 5.3"
@@ -53,6 +52,9 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # Confere os locales: chaves faltando entre pt-BR e en e chaves sem uso [https://github.com/glebm/i18n-tasks]
+  gem "i18n-tasks", require: false
 end
 
 group :development do

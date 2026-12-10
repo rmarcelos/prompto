@@ -1,5 +1,13 @@
+<%# B5 (T22), provisório até a T45. O Turbo roda este script de novo a cada render de uma página do editor
+    (visita nova, voltar e avançar), e o document continua o mesmo entre páginas. Por isso cada execução cuida só
+    da sua página: liga os listeners (com o signal do AbortController) e monta o Vue; em turbo:before-render,
+    antes de o Turbo trocar o <body>, tira esses listeners e desmonta o Vue. Nada se acumula entre visitas.
+    As páginas do editor não entram no cache do Turbo (turbo-cache-control no-cache, em _head_assets): o
+    snapshot traria o DOM já renderizado pelo Vue, que não serve de template para montar de novo. %>
 <script>
 	(() => {
+		const lifecycle = new AbortController();
+		const { signal } = lifecycle;
 		let promptFormApp;
 		let mountRetryTimeoutId;
 		const mountRetryInterval = 50;
@@ -58,6 +66,85 @@
 				.join('');
 		};
 
+		// B6: texto puro de um HTML de prompt, com a mesma regra de PromptsHelper#prompt_plain_text
+		// (app/helpers/prompts_helper.rb), que dá o data-copy-content e o texto copiado no card:
+		// - <p>, <div> e <br> viram quebra de linha;
+		// - cada <li> vira uma linha com "- " ou, numa <ol>, com "1. ", "2. "...;
+		// - as outras tags saem, as entidades são decodificadas e os espaços se juntam como no navegador
+		//   (o &nbsp; fica como espaço);
+		// - não sobram linhas em branco no começo nem no fim.
+		// Mude as duas juntas. A T76 (Lexxy) estende para títulos, código, citações e links.
+		const plainTextBlocks = new Set(['p', 'div', 'ul', 'ol', 'li']);
+
+		const htmlToPlainText = (html) => {
+			const template = document.createElement('template');
+			template.innerHTML = html;
+			// Cada linha é [prefixo, texto]. O prefixo ("- ", "1. ") só aparece se a linha tiver texto.
+			const lines = [['', '']];
+			const startLine = () => {
+				if (lines[lines.length - 1][1]) {
+					lines.push(['', '']);
+				}
+			};
+			const itemPrefix = (list, position) => (list.localName === 'ol' ? `${position}. ` : '- ');
+			// Espaços, tabs e quebras do HTML viram um espaço só, e somem no começo da linha.
+			const appendWords = (text) => {
+				const line = lines[lines.length - 1];
+				let words = text.replace(/[ \t\n\r\f]+/g, ' ');
+
+				if (!line[1]) {
+					words = words.replace(/^ /, '');
+				}
+
+				line[1] += words.replace(/\u00A0/g, ' ');
+			};
+			const append = (node, prefix = null) => {
+				if (node.nodeType === Node.TEXT_NODE) {
+					appendWords(node.nodeValue);
+				} else if (node.nodeType === Node.ELEMENT_NODE && node.localName === 'br') {
+					lines.push(['', '']);
+				} else if (node.nodeType === Node.ELEMENT_NODE) {
+					const block = plainTextBlocks.has(node.localName);
+
+					if (block) {
+						startLine();
+					}
+
+					if (prefix) {
+						lines[lines.length - 1][0] = prefix;
+					}
+
+					appendChildren(node);
+
+					if (block) {
+						startLine();
+					}
+				}
+			};
+			// Numera no próprio percurso (linear): só o <li> filho direto conta, e cada lista tem o seu contador,
+			// então uma lista aninhada recomeça do 1.
+			const appendChildren = (parent) => {
+				let position = 0;
+
+				parent.childNodes.forEach((child) => {
+					const item = child.nodeType === Node.ELEMENT_NODE && child.localName === 'li';
+
+					if (item) {
+						position += 1;
+					}
+
+					append(child, item ? itemPrefix(parent, position) : null);
+				});
+			};
+
+			appendChildren(template.content);
+
+			return lines
+				.map(([prefix, text]) => (text ? `${prefix}${text}`.replace(/[ \t]+$/, '') : ''))
+				.join('\n')
+				.replace(/^\n+|\n+$/g, '');
+		};
+
 		const collapseRepeatedPromptCopy = (text, promptText) => {
 			const normalizedText = normalizeLineEndings(text).trim();
 			const normalizedPromptText = normalizeLineEndings(promptText).trim();
@@ -94,7 +181,7 @@
 		const mountPromptFormApp = () => {
 			const root = document.getElementById("prompt-form-app");
 
-			if (!root || !window.Vue || root.dataset.vueMounted === "true") {
+			if (!root || !window.Vue || promptFormApp) {
 				return;
 			}
 
@@ -441,9 +528,21 @@
 						}, copyFeedbackDuration);
 					},
 
+					// O textarea do conteúdo fica num trecho com v-pre (T2A), onde ref não funciona.
+					contentField() {
+						return root.querySelector('[data-prompt-content]');
+					},
+
+					// B6: o texto puro do prompt. Quem edita leva o HTML atual do editor, mesmo sem salvar
+					// (htmlToPlainText); quem só lê leva o texto do prompt salvo, calculado no servidor (data-copy-content).
+					currentPromptPlainText() {
+						const editor = this.contentField()?.closest('[data-rich-editor-shell]')?.querySelector('[data-rich-editor="true"]');
+
+						return editor ? htmlToPlainText(editor.innerHTML) : this.copyContent;
+					},
+
 					async copyPromptContent() {
-						const promptContentField = this.$refs.contentField;
-						const textToCopy = promptContentField?.value || this.copyContent || '';
+						const textToCopy = this.currentPromptPlainText();
 
 						if (!textToCopy) {
 							this.showCopyFeedback(translations.copyFeedbackError);
@@ -459,8 +558,7 @@
 					},
 
 					commentPromptFromContent() {
-						const promptContentField = this.$refs.contentField;
-						const textToComment = promptContentField?.value || this.copyContent || '';
+						const textToComment = this.currentPromptPlainText();
 
 						if (!textToComment) {
 							renderTransientAlert(translations.commentPromptError, 'error');
@@ -692,7 +790,7 @@
 					},
 
 					resizeContent() {
-						const field = this.$refs.contentField;
+						const field = this.contentField();
 
 						if (!field) {
 							return;
@@ -725,7 +823,6 @@
 			});
 
 			promptFormApp.mount(root);
-			root.dataset.vueMounted = "true";
 		};
 
 		const sanitizeEditorHtml = (html) => {
@@ -889,10 +986,6 @@
 		};
 
 		const bindRichTextFormatting = () => {
-			if (document.body.dataset.richTextFormattingBound === 'true') {
-				return;
-			}
-
 			document.addEventListener('click', (event) => {
 				const button = event.target.closest('[data-rich-editor-command], [data-rich-editor-highlight]');
 				if (!button) {
@@ -917,7 +1010,7 @@
 				}
 
 				syncRichEditorSource(editor);
-			});
+			}, { signal });
 
 			document.addEventListener('input', (event) => {
 				const editor = event.target.closest('[data-rich-editor="true"]');
@@ -926,7 +1019,7 @@
 				}
 
 				syncRichEditorSource(editor);
-			});
+			}, { signal });
 
 			document.addEventListener('paste', (event) => {
 				const editor = event.target.closest('[data-rich-editor="true"]');
@@ -943,16 +1036,10 @@
 
 				document.execCommand('insertHTML', false, html);
 				syncRichEditorSource(editor);
-			});
-
-			document.body.dataset.richTextFormattingBound = 'true';
+			}, { signal });
 		};
 
 		const bindAsyncCommentSubmission = () => {
-			if (document.body.dataset.asyncCommentSubmissionBound === 'true') {
-				return;
-			}
-
 			document.addEventListener('submit', async (event) => {
 				const form = event.target.closest('[data-async-comment-form="true"]');
 				if (!form) {
@@ -992,23 +1079,17 @@
 					replaceCommentsSection(payload.comments_section_html);
 					renderTransientAlert(payload.message, payload.message_type);
 				} catch (error) {
-					renderTransientAlert('Não foi possível enviar o comentário.', 'error');
+					renderTransientAlert("<%= j t('prompts.comments_section.submit_error') %>", 'error');
 				} finally {
 					form.dataset.commentRequestInFlight = 'false';
 					if (submitButton) {
 						submitButton.disabled = false;
 					}
 				}
-			});
-
-			document.body.dataset.asyncCommentSubmissionBound = 'true';
+			}, { signal });
 		};
 
 		const bindAsyncCommentVotes = () => {
-			if (document.body.dataset.asyncCommentVotesBound === 'true') {
-				return;
-			}
-
 			document.addEventListener('submit', async (event) => {
 				const form = event.target.closest('[data-async-comment-vote-form="true"]');
 				if (!form) {
@@ -1043,60 +1124,59 @@
 					replaceCommentsSection(payload.comments_section_html);
 					renderTransientAlert(payload.message, payload.message_type);
 				} catch (error) {
-					renderTransientAlert('Não foi possível registrar o voto.', 'error');
+					renderTransientAlert("<%= j t('prompts.comment.vote_error') %>", 'error');
 				} finally {
 					form.dataset.voteRequestInFlight = 'false';
 					if (submitButton) {
 						submitButton.disabled = false;
 					}
 				}
-			});
-
-			document.body.dataset.asyncCommentVotesBound = 'true';
+			}, { signal });
 		};
 
 		const clearMountRetry = () => {
-			if (mountRetryTimeoutId) {
-				window.clearTimeout(mountRetryTimeoutId);
-				mountRetryTimeoutId = null;
-			}
+			window.clearTimeout(mountRetryTimeoutId);
+			mountRetryTimeoutId = null;
 		};
 
+		// Tenta de novo enquanto o window.Vue (do importmap) ainda não existe.
 		const scheduleMountPromptFormApp = (attempt = 0) => {
-			if (mountRetryTimeoutId) {
-				window.clearTimeout(mountRetryTimeoutId);
-				mountRetryTimeoutId = null;
-			}
-
-			bindRichTextFormatting();
-			bindAsyncCommentSubmission();
-			bindAsyncCommentVotes();
+			clearMountRetry();
 			mountPromptFormApp();
 
-			const root = document.getElementById("prompt-form-app");
-
-			if (!root || root.dataset.vueMounted === "true") {
-				mountRetryTimeoutId = null;
+			if (promptFormApp || !document.getElementById("prompt-form-app") || attempt >= maxMountRetryAttempts) {
 				return;
 			}
 
-			if (attempt >= maxMountRetryAttempts) {
-				mountRetryTimeoutId = null;
-				return;
-			}
-
-			mountRetryTimeoutId = window.setTimeout(() => {
-				scheduleMountPromptFormApp(attempt + 1);
-			}, mountRetryInterval);
+			mountRetryTimeoutId = window.setTimeout(() => scheduleMountPromptFormApp(attempt + 1), mountRetryInterval);
 		};
 
-		document.addEventListener("turbo:load", scheduleMountPromptFormApp);
-		document.addEventListener("turbo:render", scheduleMountPromptFormApp);
-		document.addEventListener("turbo:before-cache", clearMountRetry);
-		document.addEventListener("DOMContentLoaded", scheduleMountPromptFormApp);
-		window.addEventListener("pageshow", scheduleMountPromptFormApp);
+		// Saída do editor: o Turbo vai trocar o <body>. Os listeners desta execução saem já. O Vue é desmontado
+		// logo depois da troca (turbo:render), com o root antigo fora da página, para a tela não piscar vazia.
+		// O unmount chama o beforeUnmount, que tira o mousedown do handleOutsideClick.
+		// Supõe que todo turbo:before-render troca o <body> e roda este script de novo. Vale enquanto o app não usa
+		// morph (turbo_refreshes_with, turbo-refresh-method ou stream refresh): com morph, o editor ficaria desmontado.
+		const teardown = () => {
+			const app = promptFormApp;
 
-		if (document.readyState !== "loading") {
+			clearMountRetry();
+			lifecycle.abort();
+			promptFormApp = null;
+
+			if (app) {
+				document.addEventListener("turbo:render", () => app.unmount(), { once: true });
+			}
+		};
+
+		bindRichTextFormatting();
+		bindAsyncCommentSubmission();
+		bindAsyncCommentVotes();
+		document.addEventListener("turbo:before-render", teardown, { signal });
+
+		// Na carga completa da página, este script roda antes dos módulos do importmap (o Vue).
+		if (document.readyState === "loading") {
+			document.addEventListener("DOMContentLoaded", () => scheduleMountPromptFormApp(), { signal, once: true });
+		} else {
 			scheduleMountPromptFormApp();
 		}
 	})();

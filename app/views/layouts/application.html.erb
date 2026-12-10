@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="<%= I18n.locale %>">
   <head>
     <title><%= content_for(:title) || "Prompto" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -27,7 +27,8 @@
   </head>
 
   <body class="d-flex flex-column">
-    <% if user_signed_in? || controller_name == 'help' %>
+    <%# O header é só de quem está logado (ele usa current_user direto). A Ajuda, aberta a visitante, é estática em /help. %>
+    <% if user_signed_in? %>
       <%= render 'shared/app_header' %>
     <% end %>
 

@@ -1,0 +1,13 @@
+<%# locals: (record:) -%>
+<%# Erros de validação dos formulários (usuário, prompt e equipe). O role="alert" faz o leitor de tela
+    anunciar a lista quando a página volta com 422. %>
+<% if record.errors.any? %>
+  <div class="alert alert-danger" role="alert">
+    <p class="fw-semibold mb-2"><%= t("shared.form_errors.summary", count: record.errors.count) %></p>
+    <ul class="mb-0">
+      <% record.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

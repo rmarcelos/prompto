@@ -75,6 +75,31 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "moderator", created_user.role
   end
 
+  test "B1: create inválido responde 422" do
+    admin = User.create!(
+      email: "users-create-invalid-admin-#{SecureRandom.hex(4)}@example.com",
+      name: "Users Create Invalid Admin",
+      role: "admin",
+      password: "123456",
+      password_confirmation: "123456"
+    )
+    attributes = { email: "email-invalido", name: "Users Create Invalid", role: "user",
+                   password: "123456", password_confirmation: "123456" }
+
+    sign_in admin
+
+    assert_no_difference("User.count") do
+      post users_path, params: { user: attributes }
+    end
+
+    # Com 200, o Turbo descarta a resposta do formulário e o erro nunca aparece.
+    assert_response :unprocessable_entity
+    assert_select "form[action='#{users_path}']"
+    email_errors = User.new(attributes).tap(&:valid?).errors.full_messages_for(:email)
+    assert_not_empty email_errors
+    email_errors.each { |message| assert_select "[role=alert] li", text: message }
+  end
+
   test "index paginates users with navigation controls" do
     # A lista é só para admin (T13, S2).
     viewer = User.create!(

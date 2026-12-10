@@ -1,0 +1,31 @@
+/*
+ * Cores e fonte do Prompto aplicadas ao Starlight. Os valores vêm do app de hoje
+ * (shared/_typography_assets, shared/_app_header e application.scss); trocar pelos tokens quando
+ * a T40 os criar.
+ */
+
+:root {
+  --sl-font: 'Inter', sans-serif;
+
+  /* Tema escuro do Starlight: só o destaque violeta do app. */
+  --sl-color-accent-low: #2a1a5e;
+  --sl-color-accent: #7d52f4;
+  --sl-color-accent-high: #d9ccfd;
+}
+
+/* Tema claro: o mesmo visual do app. */
+:root[data-theme='light'] {
+  --sl-color-accent-low: #ece6fe;
+  --sl-color-accent: #7d52f4; /* --app-accent-violet */
+  --sl-color-accent-high: #4b2a9e;
+
+  --sl-color-white: #111827; /* texto mais forte (marca e links do cabeçalho) */
+  --sl-color-gray-1: #212529; /* --app-text-strong */
+  --sl-color-gray-2: #333333; /* --app-text-primary: texto do corpo */
+  --sl-color-gray-3: #495057; /* --app-text-body */
+  --sl-color-gray-4: #6c757d; /* --app-text-muted */
+  --sl-color-gray-5: #ced4da;
+  --sl-color-gray-6: #dee2e6;
+  --sl-color-gray-7: #f8f9fa; /* fundo do cabeçalho do app */
+  --sl-color-black: #f3f3f3; /* fundo das páginas do app */
+}

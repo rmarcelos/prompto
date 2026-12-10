@@ -6,6 +6,8 @@
 <% can_toggle_favorite = favorite_toggle_enabled && policy(prompt).favorite? %>
 <% favorite_return_to = local_assigns.fetch(:favorite_return_to, request.fullpath) %>
 <% has_favorited = prompt.favorite_active_for?(current_user) %>
+<%# B6: texto puro (linhas e "- " nas listas) para copiar e para o resumo. Atributo data-* recebe texto normal, sem j. %>
+<% content_plain_text = prompt_plain_text(prompt.content) %>
 <% author_name = prompt.creator_id == current_user&.id ? t('prompts.card.footer.author_self') : prompt_author_label(prompt, current_user) %>
 <% author_reference = if prompt.is_anonymous?
     author_name
@@ -38,7 +40,7 @@ end %>
                 </h2>
             </div>
 
-            <button type="button" class="btn btn-link p-0 copy-prompt-btn" data-copy-text="<%= j rich_text_plain_text(prompt.content) %>" aria-label="<%= t('prompts.card.copy.aria') %>">
+            <button type="button" class="btn btn-link p-0 copy-prompt-btn" data-copy-text="<%= content_plain_text %>" aria-label="<%= t('prompts.card.copy.aria') %>">
                 <i class="bi bi-copy"></i>
             </button>
             <span class="copy-feedback" aria-live="polite" data-copy-feedback><%= t('prompts.card.copy.feedback') %></span>
@@ -61,7 +63,7 @@ end %>
                             </div>
                         </div>
 
-                        <button type="button" class="tag-scroll-button circular-chevron-control" data-tag-scroll-next aria-label="Mostrar próxima tag">
+                        <button type="button" class="tag-scroll-button circular-chevron-control" data-tag-scroll-next aria-label="<%= t('prompts.card.next_tag') %>">
                             <%= render "shared/circular_chevron_icon", modifier_class: "circular-chevron-control__svg--right" %>
                         </button>
                     </div>
@@ -72,7 +74,7 @@ end %>
         <div class="content-container" data-content-container>
             <div class="content-scroll-area">
                 <p class="content-text mb-0">
-                    <%= rich_text_plain_text(prompt.content) %>
+                    <%= content_plain_text %>
                 </p>
             </div>
         </div>
@@ -80,8 +82,8 @@ end %>
         <div class="side-icons">
             <button type="button"
                 class="info-prompt-btn"
-                aria-label="Descrição do prompt <%= prompt.title %>"
-                data-info-text="<%= j prompt.description.to_s %>">
+                aria-label="<%= t('prompts.card.description_aria', title: prompt.title) %>"
+                data-info-text="<%= prompt.description %>">
                 <i class="bi bi-info-circle"></i>
             </button>
             <span class="info-description-popover" data-info-popover role="tooltip"></span>
@@ -89,16 +91,16 @@ end %>
             <button type="button"
                 class="expand-prompt-btn circular-chevron-control"
                 data-expand-prompt
-                data-collapsed-label="Expandir conteúdo do prompt <%= prompt.title %>"
-                data-expanded-label="Recolher conteúdo do prompt <%= prompt.title %>"
-                aria-label="Expandir conteúdo do prompt <%= prompt.title %>"
+                data-collapsed-label="<%= t('prompts.card.expand_aria', title: prompt.title) %>"
+                data-expanded-label="<%= t('prompts.card.collapse_aria', title: prompt.title) %>"
+                aria-label="<%= t('prompts.card.expand_aria', title: prompt.title) %>"
                 aria-expanded="false">
                 <%= render "shared/circular_chevron_icon", modifier_class: "circular-chevron-control__svg--down" %>
             </button>
         </div>
 
         <div class="card-footer-custom d-flex justify-content-between align-items-center">
-            <span class="footer-edited">ultima edição há <%= time_ago_in_words(prompt.updated_at) %></span>
+            <span class="footer-edited"><%= t('prompts.card.footer.last_edited', time: time_ago_in_words(prompt.updated_at)) %></span>
             <span class="footer-created"><%= safe_join([t('prompts.card.footer.created_by_label'), ': ', author_reference]) %></span>
         </div>
     </article>

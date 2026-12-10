@@ -77,7 +77,6 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    # box-shadow: 0 12px 24px rgba(61, 53, 47, 0.12);
   }
 
   .btn-dark {
@@ -160,39 +159,39 @@
   }
 </style>
 
-<% home_path_for_header = logged_in? ? prompts_path : new_user_session_path %>
-
+<%# Só para quem está logado: o layout renderiza o header com user_signed_in? (T29). Visitante não vê header
+    em nenhuma página do Rails, por isso não há ramo de visitante (o AppHeaderTest confere). %>
 <header class="app-header">
   <div class="container app-header__inner d-flex flex-wrap align-items-center justify-content-between">
     <div class="d-flex flex-wrap align-items-center gap-3 gap-lg-4">
-      <%= link_to home_path_for_header, class: 'app-header__brand' do %>
+      <%= link_to prompts_path, class: 'app-header__brand' do %>
         <span>Prompto</span>
       <% end %>
 
       <nav class="app-header__nav" aria-label="<%= t('layouts.header.navigation_aria') %>">
-        <% if logged_in? %>
-          <%= link_to prompts_path, class: "app-header__nav-link #{'is-active' if current_page?(prompts_path)}" do %>
-            <i class="bi bi-stars"></i>
-            <span><%= t('layouts.header.prompts') %></span>
-          <% end %>
+        <%= link_to prompts_path, class: "app-header__nav-link #{'is-active' if current_page?(prompts_path)}" do %>
+          <i class="bi bi-stars"></i>
+          <span><%= t('layouts.header.prompts') %></span>
+        <% end %>
 
-          <% if policy(User).index? %>
-            <%= link_to users_path, class: "app-header__nav-link #{'is-active' if current_page?(users_path)}" do %>
-              <i class="bi bi-people"></i>
-              <span><%= t('layouts.header.users') %></span>
-            <% end %>
-          <% end %>
-
-          <%# Equipes: o menu continua só para admin; a T24 mostra para todos (D6: /teams é aberto). %>
-          <% if current_user.admin? %>
-            <%= link_to teams_path, class: "app-header__nav-link #{'is-active' if current_page?(teams_path)}" do %>
-              <i class="bi bi-diagram-3"></i>
-              <span><%= t('layouts.header.teams') %></span>
-            <% end %>
+        <% if policy(User).index? %>
+          <%= link_to users_path, class: "app-header__nav-link #{'is-active' if current_page?(users_path)}" do %>
+            <i class="bi bi-people"></i>
+            <span><%= t('layouts.header.users') %></span>
           <% end %>
         <% end %>
 
-        <%= link_to help_path, class: "app-header__nav-link #{'is-active' if current_page?(help_path)}" do %>
+        <%# D6: /teams é aberto a qualquer logado, então o menu aparece para todos os papéis. %>
+        <% if policy(Team).index? %>
+          <%= link_to teams_path, class: "app-header__nav-link #{'is-active' if current_page?(teams_path)}" do %>
+            <i class="bi bi-diagram-3"></i>
+            <span><%= t('layouts.header.teams') %></span>
+          <% end %>
+        <% end %>
+
+        <%# A Ajuda é o site estático de public/help, fora do layout do Rails: o link nunca fica ativo.
+            Sem Turbo: o Turbo buscaria a página por fetch, veria que não é do app e carregaria de novo. %>
+        <%= link_to "/help/", class: "app-header__nav-link", data: { turbo: false } do %>
           <i class="bi bi-question-circle"></i>
           <span><%= t('layouts.header.help') %></span>
         <% end %>
@@ -200,28 +199,24 @@
     </div>
 
     <div class="d-flex align-items-center gap-2">
-      <% if logged_in? %>
-        <%= link_to new_prompt_path, class: 'btn btn-dark' do %>
-          <i class="bi bi-plus-lg"></i>
-          <span><%= t('prompts.new.title') %></span>
-        <% end %>
-
-        <div class="dropdown">
-          <button class="btn app-user-menu__toggle" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false" aria-label="<%= t('layouts.user_menu.toggle') %>">
-            <i class="bi bi-person-fill"></i>
-          </button>
-
-          <ul class="dropdown-menu dropdown-menu-end app-user-menu__dropdown">
-            <li><%= link_to t('layouts.user_menu.my_menu'), user_path(current_user), class: 'dropdown-item app-user-menu__link' %></li>
-            <li><%= link_to t('layouts.user_menu.edit_profile'), edit_user_path(current_user), class: 'dropdown-item app-user-menu__link' %></li>
-            <li>
-              <%= button_to t('layouts.user_menu.logout'), destroy_user_session_path, method: :delete, form_class: 'm-0', class: 'dropdown-item app-user-menu__logout' %>
-            </li>
-          </ul>
-        </div>
-      <% else %>
-        <%= link_to t('layouts.header.login'), new_user_session_path, class: "app-header__nav-link #{'is-active' if current_page?(new_user_session_path)}" %>
+      <%= link_to new_prompt_path, class: 'btn btn-dark' do %>
+        <i class="bi bi-plus-lg"></i>
+        <span><%= t('prompts.new.title') %></span>
       <% end %>
+
+      <div class="dropdown">
+        <button class="btn app-user-menu__toggle" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false" aria-label="<%= t('layouts.user_menu.toggle') %>">
+          <i class="bi bi-person-fill"></i>
+        </button>
+
+        <ul class="dropdown-menu dropdown-menu-end app-user-menu__dropdown">
+          <li><%= link_to t('layouts.user_menu.my_menu'), user_path(current_user), class: 'dropdown-item app-user-menu__link' %></li>
+          <li><%= link_to t('layouts.user_menu.edit_profile'), edit_user_path(current_user), class: 'dropdown-item app-user-menu__link' %></li>
+          <li>
+            <%= button_to t('layouts.user_menu.logout'), destroy_user_session_path, method: :delete, form_class: 'm-0', class: 'dropdown-item app-user-menu__logout' %>
+          </li>
+        </ul>
+      </div>
     </div>
   </div>
 </header>

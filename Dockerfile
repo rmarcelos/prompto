@@ -72,6 +72,27 @@ CMD ["./bin/dev", "-b", "0.0.0.0"]
 
 
 
+# Ajuda (/help): site estático em Starlight, gerado a partir de docs/. Só a imagem final usa;
+# o estágio development não depende dele e não o constrói.
+FROM node:22-slim AS docs
+
+WORKDIR /docs
+ENV ASTRO_TELEMETRY_DISABLED="1"
+
+COPY docs/package.json docs/package-lock.json ./
+RUN npm ci
+
+COPY docs/ ./
+RUN npm run build
+
+# Só o site gerado, para ver a Ajuda em /help no desenvolvimento (public/help fica fora do git):
+# docker build --target docs-dist --output public/help .
+FROM scratch AS docs-dist
+COPY --from=docs /docs/dist /
+
+
+
+
 # Final stage for app image
 FROM base
 
@@ -83,6 +104,9 @@ USER 1000:1000
 # Copy built artifacts: gems, application
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
+
+# A Ajuda, servida pelo Rails como arquivo estático em /help
+COPY --chown=rails:rails --from=docs /docs/dist /rails/public/help
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]

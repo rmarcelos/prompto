@@ -211,12 +211,7 @@
 
           <% if @team.errors.any? %>
             <div class="team-title-form__errors" data-team-name-errors>
-              <strong><%= t('teams.form.error_summary', count: @team.errors.count) %></strong>
-              <ul class="mb-0 mt-1">
-                <% @team.errors.full_messages.each do |message| %>
-                  <li><%= message %></li>
-                <% end %>
-              </ul>
+              <%= render "shared/form_errors", record: @team %>
             </div>
           <% end %>
         <% end %>

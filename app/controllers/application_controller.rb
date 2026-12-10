@@ -9,12 +9,6 @@ class ApplicationController < ActionController::Base
 
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
 
-  helper_method :logged_in?
-
-  def logged_in?
-    user_signed_in?
-  end
-
   def require_user
     authenticate_user!
   end

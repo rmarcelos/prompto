@@ -18,6 +18,8 @@ Rails.application.configure do
   config.action_controller.perform_caching = true
 
   # Cache assets for far-future expiry since they are all digest stamped.
+  # A Ajuda em public/help (T29) é exceção: só /help/_astro tem hash no nome, e o resto de /help sai
+  # com no-cache pelo middleware de config/initializers/help_cache_control.rb.
   config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.year.to_i}" }
 
   config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "amazon").to_sym

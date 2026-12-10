@@ -7,11 +7,14 @@
     'warning' => 'alert-warning',
     'info' => 'alert-info'
   }
+  # Só as chaves com texto viram alerta. Na sessão expirada, o Devise grava a mensagem em flash[:alert]
+  # e também flash[:timedout] = true, que não é mensagem (sem este filtro, aparecia um alerta "true").
+  flash_messages = flash.to_hash.select { |_type, message| message.is_a?(String) && message.present? }
 %>
 
-<% if flash.any? %>
+<% if flash_messages.any? %>
   <div style="position: fixed; top: 24px; right: 32px; z-index: 1055; min-width: 320px; max-width: 90vw; width: fit-content;">
-    <% flash.each do |type, message| %>
+    <% flash_messages.each do |type, message| %>
       <% bootstrap_class = flash_classes.fetch(type.to_s, 'alert-secondary') %>
       <div class="alert <%= bootstrap_class %> alert-dismissible fade show shadow" role="alert">
         <%= message %>

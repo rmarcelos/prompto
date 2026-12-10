@@ -86,7 +86,9 @@
       </div>
 
       <div class="profile-team-modal-footer">
-        <%= link_to t('users.edit.team_modal.create_team'), new_team_path, class: 'profile-team-modal-create' %>
+        <% if policy(Team).create? %>
+          <%= link_to t('users.edit.team_modal.create_team'), new_team_path, class: 'profile-team-modal-create' %>
+        <% end %>
         <button type="submit" class="btn btn-dark"><%= t('users.edit.team_modal.save') %></button>
       </div>
     <% end %>

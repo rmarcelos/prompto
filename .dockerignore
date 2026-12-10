@@ -36,6 +36,13 @@
 !/app/assets/builds/.keep
 /public/assets
 
+# Ajuda (docs/): o estágio docs do Dockerfile instala as dependências e gera o site; public/help
+# é a cópia local do site gerado (docker build --target docs-dist) e não entra na imagem.
+/docs/node_modules/
+/docs/dist/
+/docs/.astro/
+/public/help/
+
 # Ignore CI service files.
 /.github
 /.github/agents/dev-fullstack-rails-vue.agent.md
