@@ -13,6 +13,8 @@ O seu perfil abre em **Meu menu**, no menu da conta, e também logo depois de en
 - os seus números: **Prompts criados**, **Favoritos recebidos** e **Usos totais**;
 - os seus prompts em três abas, com busca e **Filtrar categoria:**: **Criados por mim**, **Favoritados** e **Meus comentários**.
 
+Cada aba mostra 10 itens por página. Os números do perfil e o total ao lado do título da lista não mudam de uma página para outra.
+
 ## O perfil de outra pessoa
 
 Qualquer pessoa com conta pode abrir o perfil de outra, clicando no nome do autor num card de prompt ou em **Ver perfil**, na página de um time.
