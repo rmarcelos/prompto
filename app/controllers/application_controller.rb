@@ -36,7 +36,9 @@ class ApplicationController < ActionController::Base
   end
 
   def paginate_scope(relation, per_page:)
-    current_page = params[:page].to_i
+    # `to_s` antes do `to_i`: `?page[]=2` e `?page[x]=2` chegam como Array e Parameters, que não têm `to_i` e
+    # davam 500. Como texto, viram 0 e caem na 1ª página, como qualquer página inválida (T3A).
+    current_page = params[:page].to_s.to_i
     current_page = 1 if current_page < 1
 
     total_count = relation.count(:all)
