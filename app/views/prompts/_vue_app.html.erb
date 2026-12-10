@@ -1,5 +1,13 @@
+<%# B5 (T22), provisório até a T45. O Turbo roda este script de novo a cada render de uma página do editor
+    (visita nova, voltar e avançar), e o document continua o mesmo entre páginas. Por isso cada execução cuida só
+    da sua página: liga os listeners (com o signal do AbortController) e monta o Vue; em turbo:before-render,
+    antes de o Turbo trocar o <body>, tira esses listeners e desmonta o Vue. Nada se acumula entre visitas.
+    As páginas do editor não entram no cache do Turbo (turbo-cache-control no-cache, em _head_assets): o
+    snapshot traria o DOM já renderizado pelo Vue, que não serve de template para montar de novo. %>
 <script>
 	(() => {
+		const lifecycle = new AbortController();
+		const { signal } = lifecycle;
 		let promptFormApp;
 		let mountRetryTimeoutId;
 		const mountRetryInterval = 50;
@@ -173,7 +181,7 @@
 		const mountPromptFormApp = () => {
 			const root = document.getElementById("prompt-form-app");
 
-			if (!root || !window.Vue || root.dataset.vueMounted === "true") {
+			if (!root || !window.Vue || promptFormApp) {
 				return;
 			}
 
@@ -815,7 +823,6 @@
 			});
 
 			promptFormApp.mount(root);
-			root.dataset.vueMounted = "true";
 		};
 
 		const sanitizeEditorHtml = (html) => {
@@ -979,10 +986,6 @@
 		};
 
 		const bindRichTextFormatting = () => {
-			if (document.body.dataset.richTextFormattingBound === 'true') {
-				return;
-			}
-
 			document.addEventListener('click', (event) => {
 				const button = event.target.closest('[data-rich-editor-command], [data-rich-editor-highlight]');
 				if (!button) {
@@ -1007,7 +1010,7 @@
 				}
 
 				syncRichEditorSource(editor);
-			});
+			}, { signal });
 
 			document.addEventListener('input', (event) => {
 				const editor = event.target.closest('[data-rich-editor="true"]');
@@ -1016,7 +1019,7 @@
 				}
 
 				syncRichEditorSource(editor);
-			});
+			}, { signal });
 
 			document.addEventListener('paste', (event) => {
 				const editor = event.target.closest('[data-rich-editor="true"]');
@@ -1033,16 +1036,10 @@
 
 				document.execCommand('insertHTML', false, html);
 				syncRichEditorSource(editor);
-			});
-
-			document.body.dataset.richTextFormattingBound = 'true';
+			}, { signal });
 		};
 
 		const bindAsyncCommentSubmission = () => {
-			if (document.body.dataset.asyncCommentSubmissionBound === 'true') {
-				return;
-			}
-
 			document.addEventListener('submit', async (event) => {
 				const form = event.target.closest('[data-async-comment-form="true"]');
 				if (!form) {
@@ -1089,16 +1086,10 @@
 						submitButton.disabled = false;
 					}
 				}
-			});
-
-			document.body.dataset.asyncCommentSubmissionBound = 'true';
+			}, { signal });
 		};
 
 		const bindAsyncCommentVotes = () => {
-			if (document.body.dataset.asyncCommentVotesBound === 'true') {
-				return;
-			}
-
 			document.addEventListener('submit', async (event) => {
 				const form = event.target.closest('[data-async-comment-vote-form="true"]');
 				if (!form) {
@@ -1140,53 +1131,52 @@
 						submitButton.disabled = false;
 					}
 				}
-			});
-
-			document.body.dataset.asyncCommentVotesBound = 'true';
+			}, { signal });
 		};
 
 		const clearMountRetry = () => {
-			if (mountRetryTimeoutId) {
-				window.clearTimeout(mountRetryTimeoutId);
-				mountRetryTimeoutId = null;
-			}
+			window.clearTimeout(mountRetryTimeoutId);
+			mountRetryTimeoutId = null;
 		};
 
+		// Tenta de novo enquanto o window.Vue (do importmap) ainda não existe.
 		const scheduleMountPromptFormApp = (attempt = 0) => {
-			if (mountRetryTimeoutId) {
-				window.clearTimeout(mountRetryTimeoutId);
-				mountRetryTimeoutId = null;
-			}
-
-			bindRichTextFormatting();
-			bindAsyncCommentSubmission();
-			bindAsyncCommentVotes();
+			clearMountRetry();
 			mountPromptFormApp();
 
-			const root = document.getElementById("prompt-form-app");
-
-			if (!root || root.dataset.vueMounted === "true") {
-				mountRetryTimeoutId = null;
+			if (promptFormApp || !document.getElementById("prompt-form-app") || attempt >= maxMountRetryAttempts) {
 				return;
 			}
 
-			if (attempt >= maxMountRetryAttempts) {
-				mountRetryTimeoutId = null;
-				return;
-			}
-
-			mountRetryTimeoutId = window.setTimeout(() => {
-				scheduleMountPromptFormApp(attempt + 1);
-			}, mountRetryInterval);
+			mountRetryTimeoutId = window.setTimeout(() => scheduleMountPromptFormApp(attempt + 1), mountRetryInterval);
 		};
 
-		document.addEventListener("turbo:load", scheduleMountPromptFormApp);
-		document.addEventListener("turbo:render", scheduleMountPromptFormApp);
-		document.addEventListener("turbo:before-cache", clearMountRetry);
-		document.addEventListener("DOMContentLoaded", scheduleMountPromptFormApp);
-		window.addEventListener("pageshow", scheduleMountPromptFormApp);
+		// Saída do editor: o Turbo vai trocar o <body>. Os listeners desta execução saem já. O Vue é desmontado
+		// logo depois da troca (turbo:render), com o root antigo fora da página, para a tela não piscar vazia.
+		// O unmount chama o beforeUnmount, que tira o mousedown do handleOutsideClick.
+		// Supõe que todo turbo:before-render troca o <body> e roda este script de novo. Vale enquanto o app não usa
+		// morph (turbo_refreshes_with, turbo-refresh-method ou stream refresh): com morph, o editor ficaria desmontado.
+		const teardown = () => {
+			const app = promptFormApp;
 
-		if (document.readyState !== "loading") {
+			clearMountRetry();
+			lifecycle.abort();
+			promptFormApp = null;
+
+			if (app) {
+				document.addEventListener("turbo:render", () => app.unmount(), { once: true });
+			}
+		};
+
+		bindRichTextFormatting();
+		bindAsyncCommentSubmission();
+		bindAsyncCommentVotes();
+		document.addEventListener("turbo:before-render", teardown, { signal });
+
+		// Na carga completa da página, este script roda antes dos módulos do importmap (o Vue).
+		if (document.readyState === "loading") {
+			document.addEventListener("DOMContentLoaded", () => scheduleMountPromptFormApp(), { signal, once: true });
+		} else {
 			scheduleMountPromptFormApp();
 		}
 	})();

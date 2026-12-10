@@ -1,1 +1,5 @@
+<%# B5 (T22), provisório até a T45: o Turbo não guarda cópia das páginas do editor. O snapshot trazia o DOM já
+    renderizado pelo Vue, com os botões mortos ao voltar e avançar. Sem cache, o Turbo busca o HTML no servidor
+    (com o estado atual), e o _vue_app monta o Vue de novo. Só as páginas do editor (new, edit e show) usam isto. %>
+<meta name="turbo-cache-control" content="no-cache">
 <%= render "styles" %>
