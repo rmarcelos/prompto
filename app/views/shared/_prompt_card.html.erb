@@ -6,6 +6,8 @@
 <% can_toggle_favorite = favorite_toggle_enabled && policy(prompt).favorite? %>
 <% favorite_return_to = local_assigns.fetch(:favorite_return_to, request.fullpath) %>
 <% has_favorited = prompt.favorite_active_for?(current_user) %>
+<%# B6: texto puro (linhas e "- " nas listas) para copiar e para o resumo. Atributo data-* recebe texto normal, sem j. %>
+<% content_plain_text = prompt_plain_text(prompt.content) %>
 <% author_name = prompt.creator_id == current_user&.id ? t('prompts.card.footer.author_self') : prompt_author_label(prompt, current_user) %>
 <% author_reference = if prompt.is_anonymous?
     author_name
@@ -38,7 +40,7 @@ end %>
                 </h2>
             </div>
 
-            <button type="button" class="btn btn-link p-0 copy-prompt-btn" data-copy-text="<%= j rich_text_plain_text(prompt.content) %>" aria-label="<%= t('prompts.card.copy.aria') %>">
+            <button type="button" class="btn btn-link p-0 copy-prompt-btn" data-copy-text="<%= content_plain_text %>" aria-label="<%= t('prompts.card.copy.aria') %>">
                 <i class="bi bi-copy"></i>
             </button>
             <span class="copy-feedback" aria-live="polite" data-copy-feedback><%= t('prompts.card.copy.feedback') %></span>
@@ -72,7 +74,7 @@ end %>
         <div class="content-container" data-content-container>
             <div class="content-scroll-area">
                 <p class="content-text mb-0">
-                    <%= rich_text_plain_text(prompt.content) %>
+                    <%= content_plain_text %>
                 </p>
             </div>
         </div>
@@ -81,7 +83,7 @@ end %>
             <button type="button"
                 class="info-prompt-btn"
                 aria-label="<%= t('prompts.card.description_aria', title: prompt.title) %>"
-                data-info-text="<%= j prompt.description.to_s %>">
+                data-info-text="<%= prompt.description %>">
                 <i class="bi bi-info-circle"></i>
             </button>
             <span class="info-description-popover" data-info-popover role="tooltip"></span>

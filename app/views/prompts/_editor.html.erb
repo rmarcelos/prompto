@@ -5,6 +5,8 @@
     (:attr, @evento, v-*, ref). Nos trechos reativos, o texto vem do estado, por v-text.
     O teste de regressão é test/integration/prompt_editor_template_injection_test.rb. %>
 <%# @can_edit_fields (sempre booleano no controller) é a única fonte, no servidor e no Vue (data-can-edit-fields). %>
+<%# B6: data-copy-content é o texto puro do prompt salvo (prompt_plain_text), em atributo estático, sem j. Quem
+    edita copia o texto calculado a partir do HTML atual do editor (htmlToPlainText, em _vue_app). %>
 <div
     class="prompts-new-page"
     id="prompt-form-app"
@@ -26,7 +28,7 @@
     data-can-toggle-favorite="<%= defined?(@can_toggle_favorite) ? @can_toggle_favorite : false %>"
     data-favorite-path="<%= @prompt.persisted? ? prompt_favorite_path(@prompt) : '' %>"
     data-favorite-return-path="<%= @prompt.persisted? ? prompt_path(@prompt) : '' %>"
-    data-copy-content="<%= j rich_text_plain_text(@prompt.content) %>"
+    data-copy-content="<%= prompt_plain_text(@prompt.content) %>"
     data-visibility="<%= @prompt.visibility.presence || "private" %>"
 >
     <% category_filter_path = if @prompt.persisted? && @prompt.category_id.present?
