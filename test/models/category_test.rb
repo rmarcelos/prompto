@@ -3,6 +3,8 @@ require "test_helper"
 # B4 (T30): o nome da categoria chega do editor como a pessoa digitou. Espaços sobrando não contam, e
 # "Marketing" e "marketing" são a mesma categoria, na validação e no índice único em lower(name).
 class CategoryTest < ActiveSupport::TestCase
+  include ClassMethodReplacement
+
   setup do
     @user = User.create!(email: "category-#{SecureRandom.hex(4)}@example.com", name: "Pessoa", role: "user",
                          password: "123456", password_confirmation: "123456")
@@ -55,7 +57,7 @@ class CategoryTest < ActiveSupport::TestCase
   test "B4: corrida em que a validação barra (já está em uso) devolve a existente, sem 422" do
     existing = create_category("Corrida #{@token}")
 
-    category = first_lookup_misses { Category.find_or_create_by_name("CORRIDA #{@token}", user: @user) }
+    category = first_lookup_misses(Category) { Category.find_or_create_by_name("CORRIDA #{@token}", user: @user) }
 
     assert_equal existing, category
     assert_empty category.errors
@@ -65,7 +67,7 @@ class CategoryTest < ActiveSupport::TestCase
     existing = create_category("Empate #{@token}")
     insert_skipping_validation = ->(attributes) { Category.new(attributes).tap { |category| category.save!(validate: false) } }
 
-    category = first_lookup_misses do
+    category = first_lookup_misses(Category) do
       replacing_class_method(Category, :create, insert_skipping_validation) do
         Category.transaction { Category.find_or_create_by_name("empate #{@token.upcase}", user: @user) }
       end
@@ -79,21 +81,4 @@ class CategoryTest < ActiveSupport::TestCase
 
   def build_category(name) = Category.new(name: name, creator: @user, updater: @user)
   def create_category(name) = build_category(name).tap(&:save!)
-
-  def first_lookup_misses(&block)
-    original = Category.method(:find_by_name_ignoring_case)
-    calls = 0
-    replacing_class_method(Category, :find_by_name_ignoring_case, ->(name) { (calls += 1) == 1 ? nil : original.call(name) }, &block)
-  end
-
-  # Troca um método de classe durante o bloco. O Minitest 6 não traz mais o stub (minitest/mock).
-  def replacing_class_method(klass, name, implementation)
-    singleton = klass.singleton_class
-    own_method = singleton.instance_method(name) if singleton.method_defined?(name, false) || singleton.private_method_defined?(name, false)
-    singleton.define_method(name, implementation)
-    yield
-  ensure
-    singleton.remove_method(name)
-    singleton.define_method(name, own_method) if own_method
-  end
 end

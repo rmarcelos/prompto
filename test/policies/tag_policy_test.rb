@@ -1,6 +1,7 @@
 require_relative "policy_test_case"
 
-# D3: mesmas regras das categorias. Ainda sem controller: chega na T31/T32.
+# D3: mesmas regras das categorias. O create? vale no TagsController (T31); o resto chega com a página de
+# gestão (T32).
 class TagPolicyTest < PolicyTestCase
   test "criar pelo editor e gerenciar na página de gestão" do
     tag = Tag.create!(name: "etiqueta-politica-#{SecureRandom.hex(4)}", creator: actor(:comum), updater: actor(:comum))

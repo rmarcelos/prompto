@@ -164,11 +164,56 @@
 			return normalizedText;
 		};
 
-		// B4: nomes de categoria comparados sem caixa e sem acento ("márketing" acha "Marketing"). O servidor
-		// normaliza os espaços (squish) e não deixa repetir o nome em outra caixa.
+		// B4: nomes de categoria e de etiqueta comparados sem caixa e sem acento ("márketing" acha "Marketing"). O
+		// servidor normaliza os espaços (squish) e não deixa repetir o nome em outra caixa.
 		const squishText = (text) => text.trim().replace(/\s+/g, ' ');
 		const foldText = (text) => squishText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-		const sameCategoryName = (left, right) => left.localeCompare(right, 'pt-BR', { sensitivity: 'base' }) === 0;
+		const sameName = (left, right) => left.localeCompare(right, 'pt-BR', { sensitivity: 'base' }) === 0;
+
+		// B4: sem caixa e sem acento. O nome igual (o mesmo critério da opção de criar) vem primeiro.
+		const nameMatchScore = (name, query) => {
+			if (sameName(name, query)) {
+				return 0;
+			}
+
+			const normalizedName = foldText(name);
+			const normalizedQuery = foldText(query);
+
+			if (normalizedName.startsWith(normalizedQuery)) {
+				return 1;
+			}
+
+			const includesIndex = normalizedName.indexOf(normalizedQuery);
+
+			if (includesIndex >= 0) {
+				return 10 + includesIndex;
+			}
+
+			const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
+			const allTokensMatch = queryTokens.length > 0 && queryTokens.every((token) => normalizedName.includes(token));
+
+			if (allTokensMatch) {
+				return 50 + normalizedName.length;
+			}
+
+			return Number.POSITIVE_INFINITY;
+		};
+
+		// A lista de categorias ou de etiquetas filtrada pelo texto, na ordem de nameMatchScore (alfabética no empate).
+		// Sem texto, a lista inteira.
+		const filterByName = (items, text) => {
+			const query = squishText(text);
+
+			if (!query) {
+				return items;
+			}
+
+			return items
+				.map((item) => ({ item, score: nameMatchScore(item.name, query) }))
+				.filter(({ score }) => score < Number.POSITIVE_INFINITY)
+				.sort((left, right) => left.score - right.score || left.item.name.localeCompare(right.item.name, 'pt-BR'))
+				.map(({ item }) => item);
+		};
 
 		const placeCaretAtEnd = (element) => {
 			const selection = window.getSelection();
@@ -205,7 +250,6 @@
 				noTeamsAvailable: "<%= j t('prompts.vue.team_selection_summary.no_teams_available') %>",
 				noTeamsSelected: "<%= j t('prompts.vue.team_selection_summary.none_selected') %>",
 				teamSelectionSummaryCount: "<%= j t('prompts.vue.team_selection_summary.count', count: '__COUNT__') %>",
-				noTagsSelected: "<%= j t('prompts.vue.tag_selection_summary.none_selected') %>",
 				tagSelectionSummaryCount: "<%= j t('prompts.vue.tag_selection_summary.count', count: '__COUNT__', max_tags: '__MAX_TAGS__') %>",
 				tagLimitReached: "<%= j t('prompts.vue.tag_limit.reached', max_tags: '__MAX_TAGS__') %>",
 				tagLimitAvailable: "<%= j t('prompts.vue.tag_limit.available', max_tags: '__MAX_TAGS__') %>",
@@ -220,6 +264,8 @@
 				categoryActionRemoveAndOpen: "<%= j t('prompts.editor.category_action.remove_and_open') %>",
 				categoryCreate: "<%= j t('prompts.editor.category_create', name: '__NAME__') %>",
 				categoryCreateError: "<%= j t('prompts.editor.category_create_error') %>",
+				tagCreate: "<%= j t('prompts.editor.tag_create', name: '__NAME__') %>",
+				tagCreateError: "<%= j t('prompts.editor.tag_create_error') %>",
 				copyFeedbackSuccess: "<%= j t('prompts.editor.copy_feedback.success') %>",
 				copyFeedbackError: "<%= j t('prompts.editor.copy_feedback.error') %>",
 				commentPromptExistingFeedback: "<%= j [t('prompts.comments_section.single_comment_title'), t('prompts.comments_section.single_comment_body')].join(' ') %>",
@@ -248,6 +294,9 @@
 			const selectedCategoryId = root.dataset.selectedCategoryId || '';
 			const selectedCategoryName = root.dataset.selectedCategoryName || '';
 			const categoriesPath = root.dataset.categoriesPath || '';
+			const tagsPath = root.dataset.tagsPath || '';
+			// B4: o limite de etiquetas é Prompt::MAX_TAGS, o mesmo que o servidor valida.
+			const maxTags = Number.parseInt(root.dataset.maxTags, 10);
 			const selectedTagIds = JSON.parse(root.dataset.selectedTagIds || '[]');
 			const selectedTeamIds = JSON.parse(root.dataset.selectedTeamIds || '[]');
 			const authorName = root.dataset.authorName || translations.authorDefaultName;
@@ -287,7 +336,8 @@
 						copyContent,
 						categoryComboboxWidth: null,
 						categoryRequestInFlight: false,
-						submitAfterCategoryRequest: false,
+						tagRequestInFlight: false,
+						submitAfterCreation: false,
 						bypassEditConfirmation: false,
 						selectedCategoryId,
 						selectedTagIds,
@@ -295,8 +345,9 @@
 						showCategoryResults: false,
 						showVisibilityOptions: false,
 						tagModalOpen: false,
+						tagQuery: '',
 						teamModalOpen: false,
-						maxTags: 3,
+						maxTags,
 						visibilityValue,
 						visibilityOptions,
 						hasFavorited
@@ -356,18 +407,41 @@
 						return this.availableTags.filter((tag) => this.selectedTagIds.includes(String(tag.id)));
 					},
 
+					// B4: o contador do modal de etiquetas ("2 de 3").
 					tagSelectionSummary() {
-						if (!this.selectedTagIds.length) {
-							return translations.noTagsSelected;
-						}
-
 						return translations.tagSelectionSummaryCount
 							.replace('__COUNT__', this.selectedTagIds.length)
 							.replace('__MAX_TAGS__', this.maxTags);
 					},
 
+					tagLimitReached() {
+						return this.selectedTagIds.length >= this.maxTags;
+					},
+
 					tagLimitMessage() {
-						return this.selectedTagIds.length >= this.maxTags ? translations.tagLimitReached.replace('__MAX_TAGS__', this.maxTags) : translations.tagLimitAvailable.replace('__MAX_TAGS__', this.maxTags);
+						return this.tagLimitReached ? translations.tagLimitReached.replace('__MAX_TAGS__', this.maxTags) : translations.tagLimitAvailable.replace('__MAX_TAGS__', this.maxTags);
+					},
+
+					// B4: a busca do modal filtra as etiquetas com o mesmo critério das categorias.
+					displayTags() {
+						return filterByName(this.availableTags, this.tagQuery);
+					},
+
+					// B4: sem etiqueta com o mesmo nome (sem caixa e sem acento), a lista termina com a opção de criar. O nome
+					// aparece como vai ser gravado: o servidor guarda as etiquetas em minúsculas.
+					newTagName() {
+						const name = squishText(this.tagQuery).toLocaleLowerCase('pt-BR');
+
+						if (!name || this.availableTags.some((tag) => sameName(tag.name, name))) {
+							return '';
+						}
+
+						return name;
+					},
+
+					// O replace com função: o nome digitado pode ter "$&" e outros padrões de substituição.
+					createTagLabel() {
+						return translations.tagCreate.replace('__NAME__', () => this.newTagName);
 					},
 
 					tagButtonLabel() {
@@ -427,7 +501,7 @@
 					newCategoryName() {
 						const name = squishText(this.categoryQuery);
 
-						if (!name || this.categories.some((category) => sameCategoryName(category.name, name))) {
+						if (!name || this.categories.some((category) => sameName(category.name, name))) {
 							return '';
 						}
 
@@ -440,19 +514,7 @@
 					},
 
 					displayCategories() {
-						const query = squishText(this.categoryQuery);
-
-						if (!query) {
-							return this.categories;
-						}
-
-						return this.categories
-							.map((category) => ({
-								...category,
-								score: this.categoryMatchScore(category.name, query)
-							}))
-							.filter((category) => category.score < Number.POSITIVE_INFINITY)
-							.sort((left, right) => left.score - right.score || left.name.localeCompare(right.name, 'pt-BR'));
+						return filterByName(this.categories, this.categoryQuery);
 					},
 
 					canToggleFavorite() {
@@ -516,11 +578,11 @@
 							return;
 						}
 
-						// B4: com uma categoria sendo criada, o envio espera a resposta (resumeSubmitAfterCategoryRequest)
-						// para o prompt ir com a categoria nova, e não com a anterior.
-						if (this.categoryRequestInFlight) {
+						// B4: com uma categoria ou uma etiqueta sendo criada, o envio espera a resposta (resumeSubmitAfterCreation)
+						// para o prompt ir com a categoria ou a etiqueta nova, e não com a escolha anterior.
+						if (this.categoryRequestInFlight || this.tagRequestInFlight) {
 							event.preventDefault();
-							this.submitAfterCategoryRequest = true;
+							this.submitAfterCreation = true;
 							return;
 						}
 
@@ -610,35 +672,6 @@
 						}
 					},
 
-					// B4: sem caixa e sem acento. O nome igual (o mesmo critério da opção de criar) vem primeiro.
-					categoryMatchScore(categoryName, query) {
-						if (sameCategoryName(categoryName, query)) {
-							return 0;
-						}
-
-						const normalizedName = foldText(categoryName);
-						const normalizedQuery = foldText(query);
-
-						if (normalizedName.startsWith(normalizedQuery)) {
-							return 1;
-						}
-
-						const includesIndex = normalizedName.indexOf(normalizedQuery);
-
-						if (includesIndex >= 0) {
-							return 10 + includesIndex;
-						}
-
-						const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
-						const allTokensMatch = queryTokens.length > 0 && queryTokens.every((token) => normalizedName.includes(token));
-
-						if (allTokensMatch) {
-							return 50 + normalizedName.length;
-						}
-
-						return Number.POSITIVE_INFINITY;
-					},
-
 					toggleAnonymousMode() {
 						if (!this.canToggleAnonymous) {
 							return;
@@ -686,16 +719,21 @@
 						this.teamModalOpen = false;
 					},
 
+					// B4: o modal abre com a busca vazia e com o foco nela.
 					openTagModal() {
 						if (!this.canEditFields) {
 							return;
 						}
 
+						this.tagQuery = '';
 						this.tagModalOpen = true;
+						this.$nextTick(() => this.$refs.tagSearchInput?.focus());
 					},
 
+					// Fechar (Esc, ×, Concluir ou clique fora) devolve o foco ao botão de tags, de onde o modal abriu.
 					closeTagModal() {
 						this.tagModalOpen = false;
+						this.$refs.tagPicker?.querySelector('button')?.focus();
 					},
 
 					selectAllTeams() {
@@ -711,9 +749,7 @@
 					},
 
 					isTagOptionDisabled(tagId) {
-						const normalizedTagId = String(tagId);
-
-						return !this.selectedTagIds.includes(normalizedTagId) && this.selectedTagIds.length >= this.maxTags;
+						return !this.selectedTagIds.includes(String(tagId)) && this.tagLimitReached;
 					},
 
 					toggleTagSelection(tagId) {
@@ -728,11 +764,109 @@
 							return;
 						}
 
-						if (this.selectedTagIds.length >= this.maxTags) {
+						if (this.tagLimitReached) {
 							return;
 						}
 
 						this.selectedTagIds = [...this.selectedTagIds, normalizedTagId];
+					},
+
+					// B4: Enter na busca faz o mesmo que a primeira opção da lista: marca a etiqueta (a de nome igual vem
+					// primeiro) e limpa a busca para a próxima ou, se a lista só tem a opção de criar, cria a digitada. Não
+					// desmarca (isso fica com o Espaço ou o Enter na própria etiqueta). Com a busca vazia, não faz nada.
+					handleTagSearchEnter(event) {
+						if (event.isComposing) {
+							return;
+						}
+
+						event.preventDefault();
+
+						if (!this.canEditFields || !squishText(this.tagQuery)) {
+							return;
+						}
+
+						const [firstTag] = this.displayTags;
+
+						if (!firstTag) {
+							this.createTag();
+						} else if (!this.selectedTagIds.includes(String(firstTag.id)) && !this.tagLimitReached) {
+							this.selectedTagIds = [...this.selectedTagIds, String(firstTag.id)];
+							this.tagQuery = '';
+						}
+					},
+
+					// B4: cria a etiqueta digitada. O servidor devolve a nova (201) ou a que já existe com o mesmo nome em
+					// outra caixa (200). Com o limite atingido, não cria (o botão fica desabilitado).
+					async createTag() {
+						const name = this.newTagName;
+
+						if (!this.canEditFields || !name || !tagsPath || this.tagRequestInFlight || this.tagLimitReached) {
+							return;
+						}
+
+						const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+						let marked = false;
+						this.tagRequestInFlight = true;
+
+						try {
+							const response = await fetch(tagsPath, {
+								method: 'POST',
+								headers: {
+									'Accept': 'application/json',
+									'Content-Type': 'application/json',
+									'X-CSRF-Token': csrfToken,
+									'X-Requested-With': 'XMLHttpRequest'
+								},
+								body: JSON.stringify({ tag: { name } })
+							});
+							const payload = await response.json().catch(() => ({}));
+
+							if (!response.ok) {
+								const details = Array.isArray(payload.errors) ? payload.errors.join(' ') : '';
+								renderTransientAlert([translations.tagCreateError, details].filter(Boolean).join(' '), 'error');
+								return;
+							}
+
+							marked = this.addCreatedTag({ id: payload.id, name: payload.name });
+						} catch (error) {
+							renderTransientAlert(translations.tagCreateError, 'error');
+						} finally {
+							this.tagRequestInFlight = false;
+							this.resumeSubmitAfterCreation(marked);
+						}
+					},
+
+					// A etiqueta criada entra na lista (em ordem alfabética), se faltar, e fica marcada, se o limite deixar
+					// (outra pode ter sido marcada durante o pedido). Se a busca ainda é o nome dela, a busca fica vazia e
+					// com o foco. Devolve se a etiqueta ficou marcada.
+					addCreatedTag(tag) {
+						const tagId = String(tag.id);
+
+						if (!this.availableTags.some((item) => String(item.id) === tagId)) {
+							this.availableTags = [...this.availableTags, tag].sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+						}
+
+						if (!this.selectedTagIds.includes(tagId) && !this.tagLimitReached) {
+							this.selectedTagIds = [...this.selectedTagIds, tagId];
+						}
+
+						if (sameName(squishText(this.tagQuery), tag.name)) {
+							this.focusTagSearchFromModal();
+							this.tagQuery = '';
+						}
+
+						return this.selectedTagIds.includes(tagId);
+					},
+
+					// Com o foco no modal (no "Criar…", por exemplo) ou perdido no <body>, ele volta para a busca antes de o
+					// botão sair da página. Com o modal fechado, não há busca e nada muda.
+					focusTagSearchFromModal() {
+						const input = this.$refs.tagSearchInput;
+						const active = document.activeElement;
+
+						if (input && active !== input && (active === document.body || this.$refs.tagModal?.contains(active))) {
+							input.focus();
+						}
 					},
 
 					// B4: digitar só filtra a lista. A categoria escolhida muda ao escolher uma opção (clique ou Enter)
@@ -858,21 +992,23 @@
 							renderTransientAlert(translations.categoryCreateError, 'error');
 						} finally {
 							this.categoryRequestInFlight = false;
-							this.resumeSubmitAfterCategoryRequest(created);
+							this.resumeSubmitAfterCreation(created);
 						}
 					},
 
-					// B4: o envio pedido durante a criação (handleFormSubmit) segue depois dela, com a categoria nova já no
-					// campo oculto: um clique em Salvar abre a confirmação, e um Confirmar envia. Se a criação falhou, o envio
-					// é cancelado (o aviso de erro fica na tela e a escolha anterior continua).
-					async resumeSubmitAfterCategoryRequest(created) {
-						if (!this.submitAfterCategoryRequest) {
+					// B4: o envio pedido durante a criação de uma categoria ou de uma etiqueta (handleFormSubmit) segue depois
+					// dela, com a escolha nova já nos campos ocultos: um clique em Salvar abre a confirmação, e um Confirmar
+					// envia. Se a criação falhou (ou a etiqueta criada não coube no limite), o envio é cancelado: o aviso de
+					// erro fica na tela e a escolha anterior continua. Com as duas criações em andamento, a primeira a terminar
+					// pede o envio de novo, e o handleFormSubmit espera a outra.
+					async resumeSubmitAfterCreation(succeeded) {
+						if (!this.submitAfterCreation) {
 							return;
 						}
 
-						this.submitAfterCategoryRequest = false;
+						this.submitAfterCreation = false;
 
-						if (!created) {
+						if (!succeeded) {
 							this.bypassEditConfirmation = false;
 							return;
 						}

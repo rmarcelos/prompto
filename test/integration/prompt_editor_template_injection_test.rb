@@ -24,7 +24,8 @@ class PromptEditorTemplateInjectionTest < ActionDispatch::IntegrationTest
     @viewer = create_user("user", "leitor")
     @admin = create_user("admin", "admin")
     @category = Category.create!(name: payload("categoria"), creator: @admin, updater: @admin)
-    @tags = %w[etiqueta-a etiqueta-b].map { |field| Tag.create!(name: payload(field), creator: @admin, updater: @admin) }
+    # "tag-a" e não "etiqueta-a": o nome da etiqueta tem no máximo Tag::NAME_MAX_LENGTH (30) caracteres.
+    @tags = %w[tag-a tag-b].map { |field| Tag.create!(name: payload(field), creator: @admin, updater: @admin) }
     @prompt = Prompt.create!(prompt_attributes(visibility: "public").merge(tags: @tags))
     @prompt.comments.create!(content: "<p>#{payload('comentario')}</p>", creator: @commenter, updater: @commenter)
   end
@@ -102,6 +103,25 @@ class PromptEditorTemplateInjectionTest < ActionDispatch::IntegrationTest
     assert_empty combobox.xpath(".//text()").map(&:content).grep(/\{\{/), "{{ }} no template do combobox"
     assert_empty combobox.css("[v-html]").map { |element| element_label(element) }, "v-html no combobox"
     assert_equal %w[category.name createCategoryLabel], combobox.css("li span").map { |span| span["v-text"] }
+  end
+
+  # B4 (T31): o modal de etiquetas busca e cria etiqueta. O texto buscado, o rótulo "Criar etiqueta “…”" e os nomes
+  # da lista são montados no navegador, fora do HTML do servidor: aqui se confere que o template do modal só os
+  # recebe por v-model e v-text (sem {{ }} nem v-html). A prova com {{ 1+1 }} e <b> no navegador está no relatório.
+  test "B4: o modal de etiquetas mostra a busca, os nomes e a opção de criar só por v-model e v-text" do
+    sign_in @author
+
+    get edit_prompt_path(@prompt)
+
+    assert_response :success
+    root = editor_root
+    modal = root.at_css("[aria-labelledby=tag-modal-title]")
+    assert modal, "modal de etiquetas não encontrado"
+    assert_includes root["data-available-tags"], payload("tag-a")
+    assert_empty modal.xpath(".//text()").map(&:content).grep(/\{\{/), "{{ }} no template do modal de etiquetas"
+    assert_empty modal.css("[v-html]").map { |element| element_label(element) }, "v-html no modal de etiquetas"
+    assert_equal "tagQuery", modal.at_css("input[type=search]")&.[]("v-model")
+    assert_equal %w[tag.name createTagLabel], modal.css(".team-check-label").map { |span| span["v-text"] }
   end
 
   private

@@ -353,11 +353,15 @@ en:
           confirm: Confirm update
           subtitle: The changes will be saved and replace the current version of this prompt.
           title: Confirm prompt update
+      tag_create: Create tag “%{name}”
+      tag_create_error: The tag could not be created.
       tag_modal:
         clear_all: Clear selection
         close_aria: Close tag selection
         conclude: Done
-        empty_state: There are no tags yet.
+        empty_state: There are no tags yet. Type a name in the field above to create the first one.
+        search_label: Search or create a tag
+        search_placeholder: Search tags...
         subtitle: Choose up to %{max_tags} tags for this prompt.
         title: Select tags
       team_modal:
@@ -477,8 +481,7 @@ en:
         available: You can select up to %{max_tags} tags
         reached: Limit of %{max_tags} tags reached
       tag_selection_summary:
-        count: "%{count}/%{max_tags} tag(s) selected"
-        none_selected: No tags selected
+        count: "%{count} of %{max_tags}"
       team_selection_summary:
         count: "%{count} team(s) selected"
         no_teams_available: No teams available
@@ -517,6 +520,11 @@ en:
       last_word_connector: ", and "
       two_words_connector: " and "
       words_connector: ", "
+  tags:
+    flashes:
+      create:
+        existing: The tag “%{name}” already exists.
+        success: Tag “%{name}” created.
   teams:
     edit:
       back: Back to team

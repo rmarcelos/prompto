@@ -23,8 +23,10 @@ Rails.application.routes.draw do
   # A Ajuda (/help) não passa pelas rotas: é o site estático de docs/, copiado para public/help na
   # imagem de produção e servido pelo ActionDispatch::Static.
 
-  # Criar pelo combobox do editor (T30). Listar, renomear e excluir chegam com a página de gestão (T32).
+  # Criar pelo editor: categorias no combobox (T30) e etiquetas no modal de etiquetas (T31). Listar, renomear
+  # e excluir chegam com a página de gestão (T32).
   resources :categories, only: :create
+  resources :tags, only: :create
 
   resources :prompts do
     resource :favorite, only: [:create, :destroy]

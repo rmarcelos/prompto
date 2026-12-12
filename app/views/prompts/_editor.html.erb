@@ -21,6 +21,8 @@
     data-selected-category-id="<%= @prompt.category_id %>"
     data-selected-category-name="<%= @prompt.try(:category)&.name.to_s %>"
     data-categories-path="<%= categories_path %>"
+    data-tags-path="<%= tags_path %>"
+    data-max-tags="<%= Prompt::MAX_TAGS %>"
     data-author-name="<%= prompt_author_label(@prompt, current_user) %>"
     data-is-anonymous="<%= @prompt.is_anonymous? %>"
     data-is-editing="<%= @prompt.persisted? %>"
@@ -351,8 +353,13 @@
             </div>
         </div>
 
+        <%# B4 (T31): o texto buscado, os nomes da lista e o rótulo de criar são texto de usuário: só por v-model e
+            v-text (T2A). Ao abrir, o foco vai para a busca. Enter na busca faz o mesmo que a primeira opção da lista
+            (marca a etiqueta ou cria a digitada); Tab passa pelas etiquetas e pelo "Criar…", onde Espaço e Enter
+            marcam e criam; Esc fecha o modal. Ao fechar, o foco volta ao botão de tags. O limite vem de
+            data-max-tags (Prompt::MAX_TAGS), e o servidor recusa a etiqueta além dele. %>
         <div v-if="tagModalOpen" class="team-modal-backdrop" @click.self="closeTagModal">
-            <div class="team-modal-card" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+            <div class="team-modal-card" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title" ref="tagModal" @keydown.esc="closeTagModal">
                 <div class="team-modal-header">
                     <div>
                         <h5 id="tag-modal-title" class="team-modal-title"><%= t('prompts.editor.tag_modal.title') %></h5>
@@ -363,13 +370,25 @@
                     </button>
                 </div>
 
+                <input
+                    v-model="tagQuery"
+                    type="search"
+                    class="form-control form-control-sm tag-search-input"
+                    placeholder="<%= t('prompts.editor.tag_modal.search_placeholder') %>"
+                    aria-label="<%= t('prompts.editor.tag_modal.search_label') %>"
+                    maxlength="<%= Tag::NAME_MAX_LENGTH %>"
+                    autocomplete="off"
+                    ref="tagSearchInput"
+                    @keydown.enter="handleTagSearchEnter"
+                >
+
                 <div class="team-modal-actions">
                     <button type="button" class="btn btn-sm copy-button" @click="clearAllTags" :disabled="!selectedTagIds.length"><%= t('prompts.editor.tag_modal.clear_all') %></button>
-                    <span class="team-selection-summary" v-text="tagSelectionSummary"></span>
+                    <span class="team-selection-summary" aria-live="polite" v-text="tagSelectionSummary"></span>
                 </div>
 
-                <div v-if="availableTags.length" class="team-checklist">
-                    <label v-for="tag in availableTags" :key="tag.id" class="team-check-item">
+                <div v-if="displayTags.length || newTagName" class="team-checklist">
+                    <label v-for="tag in displayTags" :key="tag.id" class="team-check-item">
                         <input
                             type="checkbox"
                             class="team-check-input"
@@ -377,9 +396,26 @@
                             :checked="selectedTagIds.includes(String(tag.id))"
                             :disabled="isTagOptionDisabled(tag.id)"
                             @change="toggleTagSelection(tag.id)"
+                            @keydown.enter.prevent="toggleTagSelection(tag.id)"
                         >
                         <span class="team-check-label" v-text="tag.name"></span>
                     </label>
+
+                    <%# Com o limite atingido, fica disabled, como as etiquetas não marcadas. Durante o pedido, aria-disabled, e
+                        não disabled: o botão focado pelo teclado continua com o foco. %>
+                    <button
+                        v-if="newTagName"
+                        type="button"
+                        class="team-check-item w-100 text-start text-break"
+                        :class="{ 'opacity-50': tagLimitReached || tagRequestInFlight }"
+                        :disabled="tagLimitReached"
+                        :aria-disabled="String(tagLimitReached || tagRequestInFlight)"
+                        @click="createTag"
+                    >
+                        <%# bi-plus-circle, e não bi-plus-lg: o cabeçalho pinta todo .bi-plus-lg de branco (botão "Novo prompt"). %>
+                        <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                        <span class="team-check-label" v-text="createTagLabel"></span>
+                    </button>
                 </div>
 
                 <div v-else class="team-empty-state"><%= t('prompts.editor.tag_modal.empty_state') %></div>

@@ -353,11 +353,15 @@ pt-BR:
           confirm: Confirmar edição
           subtitle: As alterações serão salvas e substituirão a versão atual deste prompt.
           title: Confirmar edição do prompt
+      tag_create: Criar etiqueta “%{name}”
+      tag_create_error: Não foi possível criar a etiqueta.
       tag_modal:
         clear_all: Limpar seleção
         close_aria: Fechar seleção de tags
         conclude: Concluir
-        empty_state: Nenhuma tag cadastrada ainda.
+        empty_state: Nenhuma tag cadastrada ainda. Digite um nome no campo acima para criar a primeira.
+        search_label: Buscar ou criar tag
+        search_placeholder: Buscar tag...
         subtitle: Escolha até %{max_tags} tags para associar a este prompt.
         title: Selecionar tags
       team_modal:
@@ -477,8 +481,7 @@ pt-BR:
         available: Você pode selecionar até %{max_tags} tags
         reached: Limite de %{max_tags} tags atingido
       tag_selection_summary:
-        count: "%{count}/%{max_tags} tag(s) selecionada(s)"
-        none_selected: Nenhuma tag selecionada
+        count: "%{count} de %{max_tags}"
       team_selection_summary:
         count: "%{count} equipe(s) selecionada(s)"
         no_teams_available: Nenhuma equipe disponível
@@ -517,6 +520,11 @@ pt-BR:
       last_word_connector: " e "
       two_words_connector: " e "
       words_connector: ", "
+  tags:
+    flashes:
+      create:
+        existing: A etiqueta “%{name}” já existe.
+        success: Etiqueta “%{name}” criada.
   teams:
     edit:
       back: Voltar ao time
