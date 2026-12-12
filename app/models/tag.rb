@@ -17,4 +17,6 @@ class Tag < ApplicationRecord
   validates :name, length: { maximum: NAME_MAX_LENGTH }
 
   scope :alphabetical, -> { order(:name) }
+  # T32: a contagem de prompts de cada etiqueta (prompts_count), numa consulta só, para a página de gestão.
+  scope :with_prompts_count, -> { left_joins(:prompt_tags).group(:id).select("tags.*", "COUNT(prompt_tags.prompt_id) AS prompts_count") }
 end

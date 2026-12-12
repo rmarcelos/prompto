@@ -77,8 +77,37 @@ class CategoryTest < ActiveSupport::TestCase
     assert_equal 1, Category.where("lower(name) = lower(?)", existing.name).count
   end
 
+  test "T32: with_prompts_count traz a contagem de prompts de cada categoria, inclusive zero, numa consulta só" do
+    used = create_category("Usada #{@token}")
+    unused = create_category("Sem uso #{@token}")
+    2.times { create_prompt(used) }
+
+    counts = nil
+    assert_queries_count(1) do
+      counts = Category.with_prompts_count.alphabetical.where(id: [ used, unused ]).to_h { |category| [ category, category.prompts_count ] }
+    end
+
+    assert_equal({ unused => 0, used => 2 }, counts)
+  end
+
+  # Antes era restrict_with_exception: excluir uma categoria com prompts dava 500. A página de gestão mostra o erro.
+  test "T32: categoria com prompts não é excluída: destroy devolve false com o erro, e os prompts ficam" do
+    category = create_category("Em uso #{@token}")
+    prompt = create_prompt(category)
+
+    assert_not category.destroy
+
+    assert_equal [ I18n.t("activerecord.errors.models.category.restrict_dependent_destroy.has_many") ], category.errors[:base]
+    assert_equal category, prompt.reload.category
+  end
+
   private
 
   def build_category(name) = Category.new(name: name, creator: @user, updater: @user)
   def create_category(name) = build_category(name).tap(&:save!)
+
+  def create_prompt(category)
+    Prompt.create!(title: "Prompt", description: "Descrição", content: "Conteúdo", category: category,
+                   visibility: "public", is_anonymous: false, creator: @user, updater: @user)
+  end
 end

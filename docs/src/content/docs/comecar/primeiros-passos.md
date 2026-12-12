@@ -25,7 +25,7 @@ No topo das páginas ficam:
 - **Novo prompt**: abre o editor para [criar um prompt](/help/prompts/criar-e-editar/).
 - O botão com o ícone de pessoa, que abre o menu da conta: **Meu menu** (o seu perfil), **Alterar dados** e **Sair**.
 
-Administradores também veem **Usuários**, a lista de contas.
+Administradores também veem **Usuários**, a lista de contas. Administradores e moderadores também veem, no menu da conta, **Categorias e etiquetas**, onde renomeiam e excluem [categorias e tags](/help/prompts/categorias-e-etiquetas/#renomear-juntar-e-excluir).
 
 ## Encontrar prompts
 
@@ -56,7 +56,7 @@ Prompts publicados anonimamente não contam no ranking.
 ## Papéis
 
 - **Usuário:** cria prompts, comenta, curte e participa de times.
-- **Moderador:** faz o mesmo que o usuário e também exclui prompts de qualquer pessoa.
-- **Administrador:** vê todos os prompts, inclusive os privados; cadastra, edita e exclui usuários; gerencia todos os times; e exclui prompts de qualquer pessoa.
+- **Moderador:** faz o mesmo que o usuário, exclui prompts de qualquer pessoa e renomeia e exclui categorias e tags.
+- **Administrador:** vê todos os prompts, inclusive os privados; cadastra, edita e exclui usuários; gerencia todos os times; exclui prompts de qualquer pessoa; e renomeia e exclui categorias e tags.
 
 O **Moderador do time** é outra coisa: é quem gerencia um time. Veja [Equipes](/help/conta/equipes/).

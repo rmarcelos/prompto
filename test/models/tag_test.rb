@@ -93,6 +93,23 @@ class TagTest < ActiveSupport::TestCase
     assert_equal 1, Tag.where("lower(name) = lower(?)", existing.name).count
   end
 
+  test "T32: with_prompts_count traz a contagem de prompts de cada etiqueta, inclusive zero, numa consulta só" do
+    used = create_tag("usada #{@token}")
+    unused = create_tag("sem uso #{@token}")
+    category = Category.create!(name: "Categoria #{@token}", creator: @user, updater: @user)
+    2.times do
+      Prompt.create!(title: "Prompt", description: "Descrição", content: "Conteúdo", category: category, tags: [ used ],
+                     visibility: "public", is_anonymous: false, creator: @user, updater: @user)
+    end
+
+    counts = nil
+    assert_queries_count(1) do
+      counts = Tag.with_prompts_count.alphabetical.where(id: [ used, unused ]).to_h { |tag| [ tag, tag.prompts_count ] }
+    end
+
+    assert_equal({ unused => 0, used => 2 }, counts)
+  end
+
   private
 
   def build_tag(name) = Tag.new(name: name, creator: @user, updater: @user)

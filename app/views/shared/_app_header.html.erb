@@ -212,6 +212,10 @@
         <ul class="dropdown-menu dropdown-menu-end app-user-menu__dropdown">
           <li><%= link_to t('layouts.user_menu.my_menu'), user_path(current_user), class: 'dropdown-item app-user-menu__link' %></li>
           <li><%= link_to t('layouts.user_menu.edit_profile'), edit_user_path(current_user), class: 'dropdown-item app-user-menu__link' %></li>
+          <%# T32 (D3): a página de gestão de categorias e etiquetas é de admin e moderador. %>
+          <% if policy(Category).index? %>
+            <li><%= link_to t('layouts.user_menu.taxonomies'), categories_path, class: 'dropdown-item app-user-menu__link' %></li>
+          <% end %>
           <li>
             <%= button_to t('layouts.user_menu.logout'), destroy_user_session_path, method: :delete, form_class: 'm-0', class: 'dropdown-item app-user-menu__logout' %>
           </li>

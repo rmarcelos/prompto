@@ -28,6 +28,22 @@ Se a tag que você procura não existe, a última opção da lista é **Criar et
 
 ## De onde vêm as categorias e as tags
 
-A lista de categorias é a mesma para todas as pessoas. Qualquer pessoa com login cria uma categoria pelo editor, como explicado acima, e ela passa a aparecer para todos. Renomear e apagar categorias ainda não é possível pelo Prompto.
+A lista de categorias é a mesma para todas as pessoas. Qualquer pessoa com login cria uma categoria pelo editor, como explicado acima, e ela passa a aparecer para todos. Só administradores e moderadores renomeiam e excluem categorias, como explicado abaixo.
 
-A lista de tags também é a mesma para todas as pessoas. Qualquer pessoa com login cria uma tag pelo editor, como explicado acima, e ela passa a aparecer para todos, mesmo que o prompt não seja salvo. Renomear e apagar tags ainda não é possível pelo Prompto.
+A lista de tags também é a mesma para todas as pessoas. Qualquer pessoa com login cria uma tag pelo editor, como explicado acima, e ela passa a aparecer para todos, mesmo que o prompt não seja salvo. Só administradores e moderadores renomeiam e excluem tags, como explicado abaixo.
+
+## Renomear, juntar e excluir
+
+Administradores e moderadores cuidam das categorias e das tags na página **Categorias e etiquetas**, no menu da conta (o botão com o ícone de pessoa, no topo). Quem não é administrador nem moderador não vê esse item, e a página não abre para essa pessoa.
+
+A página tem duas abas, **Categorias** e **Etiquetas** (as tags). Cada linha mostra o nome e em quantos prompts ele está, contando todos os prompts, inclusive os privados. No topo de cada aba, **Nova categoria** e **Nova etiqueta** criam, com as mesmas regras do editor.
+
+- **Renomear** abre o campo **Novo nome** na própria linha. O nome novo segue as regras de quando ele é criado e não pode ser o de outra categoria ou tag que já existe, mesmo com outras maiúsculas e minúsculas. Nesse caso, a página mostra o erro, e o caminho é juntar as duas, como explicado abaixo. Os prompts continuam com a categoria ou a tag renomeada.
+- **Excluir** abre, na própria linha, o que vai acontecer com os prompts, e só exclui depois de mais um clique:
+  - uma categoria sem prompts sai em **Excluir categoria**;
+  - uma categoria com prompts só sai com uma **Categoria de destino**, escolhida da lista de nomes. Em **Mover os prompts e excluir**, os prompts dela passam para a de destino, e ela é excluída. Assim, nenhum prompt fica sem categoria;
+  - uma tag sai, em **Excluir etiqueta**, dos prompts em que está, e eles ficam com as outras tags que já tinham. Se você escolher uma **Etiqueta de destino**, ela fica no lugar da excluída nesses prompts. Um prompt que já tinha as duas fica só com a de destino, e nenhum prompt passa de 3 tags.
+
+Para juntar duas categorias ou duas tags parecidas, exclua a que vai sair e escolha a outra como destino. Isso vale, por exemplo, para "Educacao" e "Educação": o Prompto não deixa criar um nome repetido com outras maiúsculas e minúsculas, mas aceita um nome que só difere nos acentos.
+
+A troca é feita de uma vez só: se algo der errado no meio, nenhum prompt muda e nada é excluído.

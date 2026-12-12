@@ -1,0 +1,9 @@
+<%# locals: (category:) -%>
+<%# T32 (D3): uma categoria com prompts só sai com uma categoria de destino, que recebe os prompts (Categories::Merge).
+    Sem prompts, sai direto. %>
+<% in_use = category.prompts_count.positive? %>
+<%= render 'shared/taxonomy_row', record: category, datalist_id: 'category-names',
+                                  delete_text: in_use ? t('categories.index.delete_in_use', count: category.prompts_count) : t('categories.index.delete_unused'),
+                                  delete_submit: in_use ? t('categories.index.merge_submit') : t('categories.index.delete_submit'),
+                                  target_label: (t('categories.index.target_label') if in_use),
+                                  target_required: in_use %>

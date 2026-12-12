@@ -1,0 +1,18 @@
+<%# T32 (D3): título, explicação e abas da página "Categorias e etiquetas" (categories#index e tags#index). As abas
+    são links, e cada lista tem a própria URL. Depois de uma falha (422), a URL é a do formulário enviado: por isso a
+    aba ativa vem do controller, e não de current_page?. %>
+<h1 class="h3 mb-2"><%= t('taxonomies.title') %></h1>
+<p class="text-body-secondary mb-4"><%= t('taxonomies.intro') %></p>
+
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item">
+    <%= link_to t('taxonomies.tabs.categories'), categories_path,
+                class: class_names('nav-link text-body', active: controller_name == 'categories'),
+                aria: { current: ('page' if controller_name == 'categories') } %>
+  </li>
+  <li class="nav-item">
+    <%= link_to t('taxonomies.tabs.tags'), tags_path,
+                class: class_names('nav-link text-body', active: controller_name == 'tags'),
+                aria: { current: ('page' if controller_name == 'tags') } %>
+  </li>
+</ul>

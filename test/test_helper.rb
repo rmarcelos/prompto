@@ -43,5 +43,28 @@ module ActionDispatch
     # `sign_in user` autentica pelo Warden sem passar pela tela de login.
     # Os testes do próprio login usam as rotas reais do Devise (user_session_path).
     include Devise::Test::IntegrationHelpers
+
+    private
+
+    # T32: em teste, o cache_store é :null_store, e o rate_limit nunca conta. O rate_limit guarda o store do
+    # controller quando a classe carrega; durante o bloco, a contagem desse store vai para uma MemoryStore só do teste.
+    def with_rate_limit_counter(controller)
+      store = controller.cache_store
+      counter = ActiveSupport::Cache::MemoryStore.new
+      store.define_singleton_method(:increment) { |*args, **options| counter.increment(*args, **options) }
+      yield
+    ensure
+      store.singleton_class.remove_method(:increment) if store.singleton_class.method_defined?(:increment, false)
+    end
+
+    # T32: quantas consultas SQL o bloco faz (sem as de schema). Serve para provar que uma lista não faz uma consulta
+    # por item (N+1): a conta não muda quando a lista cresce. As respondidas pelo cache de consultas também contam:
+    # no teste, esse cache passa de uma requisição para a outra enquanto o banco não muda.
+    def queries_count(&block)
+      count = 0
+      counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+      count
+    end
   end
 end

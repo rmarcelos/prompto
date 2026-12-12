@@ -1,46 +1,18 @@
-# D3 (B4): qualquer pessoa logada cria etiqueta. O editor de prompt cria pelo modal de etiquetas, por JSON: 201 com
-# a etiqueta nova ou, se o nome já existe sem diferenciar maiúsculas e minúsculas, 200 com a existente.
-# Sem JS, o HTML volta para a página anterior com o aviso: ainda não há formulário de etiqueta para
-# renderizar com 422. Listar, renomear e excluir chegam com a página de gestão (T32), que traz esse formulário.
+# D3 (B4): qualquer pessoa logada cria etiqueta pelo modal de etiquetas do editor (T31); admin e moderador listam,
+# criam, renomeiam, excluem e mesclam na página "Categorias e etiquetas" (T32). As ações e as respostas, iguais às
+# das categorias, estão em TaxonomyManagement.
 class TagsController < ApplicationController
-  before_action :require_user
-  before_action -> { authorize! Tag }
+  include TaxonomyManagement
 
-  def create
-    @tag = Tag.find_or_create_by_name(tag_params[:name], user: current_user)
-
-    if @tag.persisted?
-      respond_with_tag
-    else
-      respond_with_errors
-    end
-  end
+  # Os avisos de TaxonomyManagement, que monta a chave com controller_name:
+  # i18n-tasks-use t("tags.flashes.create.success")
+  # i18n-tasks-use t("tags.flashes.create.existing")
+  # i18n-tasks-use t("tags.flashes.update.success")
+  # i18n-tasks-use t("tags.flashes.destroy.success")
+  # i18n-tasks-use t("tags.flashes.merge.success")
 
   private
 
-  def tag_params
-    params.expect(tag: [ :name ])
-  end
-
-  def respond_with_tag
-    respond_to do |format|
-      format.html { redirect_back_or_to prompts_path, flash: { success: created_or_existing_message } }
-      format.json { render json: @tag.slice(:id, :name), status: @tag.previously_new_record? ? :created : :ok }
-    end
-  end
-
-  def created_or_existing_message
-    if @tag.previously_new_record?
-      t("tags.flashes.create.success", name: @tag.name)
-    else
-      t("tags.flashes.create.existing", name: @tag.name)
-    end
-  end
-
-  def respond_with_errors
-    respond_to do |format|
-      format.html { redirect_back_or_to prompts_path, flash: { error: @tag.errors.full_messages.to_sentence } }
-      format.json { render json: { errors: @tag.errors.full_messages }, status: :unprocessable_entity }
-    end
-  end
+  def taxonomy_model = Tag
+  def merge_service = Tags::Merge
 end

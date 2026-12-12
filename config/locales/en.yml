@@ -58,11 +58,16 @@ en:
         user: User
     errors:
       messages:
+        merge_target_not_found: "“%{name}” does not exist: choose a name from the list."
+        merge_target_same: Choose a destination other than this one.
         record_invalid: 'Validation failed: %{errors}'
         restrict_dependent_destroy:
           has_many: Cannot delete record because dependent %{record} exist
           has_one: Cannot delete record because a dependent %{record} exists
       models:
+        category:
+          restrict_dependent_destroy:
+            has_many: 'This category has prompts: choose the category that will receive them.'
         comment:
           attributes:
             creator_id:
@@ -121,6 +126,22 @@ en:
       create:
         existing: The category “%{name}” already exists.
         success: Category “%{name}” created.
+      destroy:
+        success: Category “%{name}” deleted.
+      merge:
+        success: Category “%{name}” deleted. Its prompts moved to “%{target}”.
+      update:
+        success: Category renamed to “%{name}”.
+    index:
+      delete_in_use:
+        one: The prompt in this category moves to the destination category, and this one is deleted.
+        other: The %{count} prompts in this category move to the destination category, and this one is deleted.
+      delete_submit: Delete category
+      delete_unused: This category has no prompts and can be deleted.
+      empty: No categories yet.
+      merge_submit: Move the prompts and delete
+      new_label: New category
+      target_label: Destination category
   comment_votes:
     flashes:
       create:
@@ -252,6 +273,7 @@ en:
   flashes:
     forbidden: You are not allowed to do that.
     record_not_found: Record not found.
+    too_many_creations: You created too many items in a short time. Wait a minute and try again.
   layouts:
     header:
       help: Help
@@ -263,6 +285,7 @@ en:
       edit_profile: Edit profile
       logout: Log out
       my_menu: My menu
+      taxonomies: Categories and tags
       toggle: Open user menu
   prompts:
     actions:
@@ -525,6 +548,36 @@ en:
       create:
         existing: The tag “%{name}” already exists.
         success: Tag “%{name}” created.
+      destroy:
+        success: Tag “%{name}” deleted.
+      merge:
+        success: Tag “%{name}” deleted. Its prompts now use “%{target}”.
+      update:
+        success: Tag renamed to “%{name}”.
+    index:
+      delete_in_use:
+        one: The tag is removed from its prompt. To put another tag in its place, choose the destination tag.
+        other: The tag is removed from its %{count} prompts. To put another tag in its place, choose the destination tag.
+      delete_submit: Delete tag
+      delete_unused: This tag is not on any prompt and can be deleted.
+      empty: No tags yet.
+      new_label: New tag
+      target_label: Destination tag (optional)
+  taxonomies:
+    create: Create
+    delete: Delete
+    intro: Anyone signed in creates categories and tags in the prompt editor. Here, administrators and moderators rename and delete them. To join two, such as “Educacao” and “Educação”, delete one and choose the other as the destination of its prompts.
+    prompts_count:
+      one: 1 prompt
+      other: "%{count} prompts"
+    rename: Rename
+    rename_label: New name
+    rename_taken_hint: To join the two, use Delete on this row and choose the other as the destination.
+    save: Save
+    tabs:
+      categories: Categories
+      tags: Tags
+    title: Categories and tags
   teams:
     edit:
       back: Back to team

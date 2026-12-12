@@ -70,6 +70,28 @@ class AppHeaderTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # T32 (D3): a página "Categorias e etiquetas" é de admin e moderador; o link fica no menu do usuário e só aparece
+  # para quem a abre.
+  test "T32: o menu do usuário leva a Categorias e etiquetas só para admin e moderador" do
+    %w[admin moderator].each do |role|
+      sign_in create_user(role)
+      get prompts_path
+
+      assert_response :success
+      assert_select ".app-user-menu__dropdown a.dropdown-item[href=?]", categories_path, text: I18n.t("layouts.user_menu.taxonomies")
+
+      get categories_path
+      assert_response :success
+    end
+
+    sign_in create_user("user")
+    get prompts_path
+
+    assert_response :success
+    assert_select ".app-user-menu__dropdown a[href=?]", categories_path, count: 0
+    assert_not_includes response.body, I18n.t("layouts.user_menu.taxonomies")
+  end
+
   test "admin sees prompts, users, teams and help in the global header" do
     admin = User.create!(email: "header-admin@example.com", name: "Header Admin", role: "admin", password: "123456", password_confirmation: "123456")
 

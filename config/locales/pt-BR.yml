@@ -58,11 +58,16 @@ pt-BR:
         user: Usuário
     errors:
       messages:
+        merge_target_not_found: "“%{name}” não existe: escolha um nome da lista."
+        merge_target_same: Escolha um destino diferente deste.
         record_invalid: 'A validação falhou: %{errors}'
         restrict_dependent_destroy:
           has_many: Não é possível excluir o registro pois existem %{record} dependentes
           has_one: Não é possível excluir o registro pois existe um %{record} dependente
       models:
+        category:
+          restrict_dependent_destroy:
+            has_many: 'Esta categoria tem prompts: escolha a categoria que vai recebê-los.'
         comment:
           attributes:
             creator_id:
@@ -121,6 +126,22 @@ pt-BR:
       create:
         existing: A categoria “%{name}” já existe.
         success: Categoria “%{name}” criada.
+      destroy:
+        success: Categoria “%{name}” excluída.
+      merge:
+        success: Categoria “%{name}” excluída. Os prompts dela passaram para “%{target}”.
+      update:
+        success: Categoria renomeada para “%{name}”.
+    index:
+      delete_in_use:
+        one: O prompt desta categoria passa para a categoria de destino, e esta é excluída.
+        other: Os %{count} prompts desta categoria passam para a categoria de destino, e esta é excluída.
+      delete_submit: Excluir categoria
+      delete_unused: Esta categoria não tem prompts e pode ser excluída.
+      empty: Nenhuma categoria cadastrada.
+      merge_submit: Mover os prompts e excluir
+      new_label: Nova categoria
+      target_label: Categoria de destino
   comment_votes:
     flashes:
       create:
@@ -252,6 +273,7 @@ pt-BR:
   flashes:
     forbidden: Você não tem permissão para fazer isso.
     record_not_found: Registro não encontrado.
+    too_many_creations: Você criou muitos itens em pouco tempo. Espere um minuto e tente de novo.
   layouts:
     header:
       help: Ajuda
@@ -263,6 +285,7 @@ pt-BR:
       edit_profile: Alterar dados
       logout: Sair
       my_menu: Meu menu
+      taxonomies: Categorias e etiquetas
       toggle: Abrir menu do usuário
   prompts:
     actions:
@@ -525,6 +548,36 @@ pt-BR:
       create:
         existing: A etiqueta “%{name}” já existe.
         success: Etiqueta “%{name}” criada.
+      destroy:
+        success: Etiqueta “%{name}” excluída.
+      merge:
+        success: Etiqueta “%{name}” excluída. Os prompts dela passaram a usar “%{target}”.
+      update:
+        success: Etiqueta renomeada para “%{name}”.
+    index:
+      delete_in_use:
+        one: A etiqueta sai do prompt em que está. Para pôr outra no lugar dela, escolha a etiqueta de destino.
+        other: A etiqueta sai dos %{count} prompts em que está. Para pôr outra no lugar dela, escolha a etiqueta de destino.
+      delete_submit: Excluir etiqueta
+      delete_unused: Esta etiqueta não está em nenhum prompt e pode ser excluída.
+      empty: Nenhuma etiqueta cadastrada.
+      new_label: Nova etiqueta
+      target_label: Etiqueta de destino (opcional)
+  taxonomies:
+    create: Criar
+    delete: Excluir
+    intro: Qualquer pessoa com login cria categorias e etiquetas no editor de prompt. Aqui, administradores e moderadores renomeiam e excluem. Para juntar duas, como “Educacao” e “Educação”, exclua uma e escolha a outra como destino dos prompts dela.
+    prompts_count:
+      one: 1 prompt
+      other: "%{count} prompts"
+    rename: Renomear
+    rename_label: Novo nome
+    rename_taken_hint: Para juntar as duas, use Excluir nesta linha e escolha a outra como destino.
+    save: Salvar
+    tabs:
+      categories: Categorias
+      tags: Etiquetas
+    title: Categorias e etiquetas
   teams:
     edit:
       back: Voltar ao time
