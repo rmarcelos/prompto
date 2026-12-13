@@ -82,5 +82,8 @@ class TeamsController < ApplicationController
     team_policy = policy(@team)
     @can_manage_team = team_policy.manage?
     @can_view_member_emails = team_policy.view_member_emails?
+    # T36: "Entrar no time" e "Sair do time", só para a própria pessoa.
+    @can_join_team = team_policy.join?
+    @can_leave_team = team_policy.leave?
   end
 end

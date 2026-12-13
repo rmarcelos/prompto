@@ -1,0 +1,23 @@
+<%# locals: (record:, label:, submit:) -%>
+<%# T32 (D3): o nome de uma categoria ou de uma etiqueta, na página "Categorias e etiquetas". Com um registro novo,
+    cria (POST); com um salvo, renomeia (PATCH). O id do campo vem do registro, porque há um formulário de renomear
+    em cada linha. Depois de uma falha (422), o campo volta com o que foi digitado, o erro e o foco. %>
+<%= form_with model: record do |form| %>
+  <% input_id = dom_id(record, :name) %>
+  <%= form.label :name, label, for: input_id, class: 'form-label' %>
+  <div class="d-flex gap-2">
+    <%= form.text_field :name, id: input_id, required: true, maxlength: record.class::NAME_MAX_LENGTH,
+                               autocomplete: 'off', autofocus: record.errors.any?, class: 'form-control' %>
+    <%= form.submit submit, class: 'btn btn-dark flex-shrink-0' %>
+  </div>
+
+  <% if record.errors.any? %>
+    <div class="mt-2">
+      <%= render 'shared/form_errors', record: record %>
+    </div>
+    <%# Renomear para um nome que já existe: juntar as duas é excluir esta com a outra como destino. %>
+    <% if record.errors.of_kind?(:name, :taken) %>
+      <p class="small text-body-secondary mb-0"><%= t('taxonomies.rename_taken_hint') %></p>
+    <% end %>
+  <% end %>
+<% end %>

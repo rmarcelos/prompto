@@ -37,15 +37,16 @@
   }
 </style>
 
+<%# base_params vem da query string: os links saem de pagination_page_path, que gera só o caminho da lista e
+    descarta host, protocol, script_name e as outras chaves que o url_for leria como opção (T3A). %>
 <% current_page = pagination[:current_page].to_i %>
 <% total_pages = pagination[:total_pages].to_i %>
-<% pagination_params = base_params.deep_dup %>
 
 <nav class="app-pagination-nav" aria-label="<%= t('shared.pagination.aria') %>">
   <ul class="pagination justify-content-end mb-0">
     <li class="page-item <%= 'disabled' unless current_page > 1 %>">
       <% if current_page > 1 %>
-        <%= link_to t('shared.pagination.previous'), url_for(pagination_params.merge(page: current_page - 1)), class: 'page-link' %>
+        <%= link_to t('shared.pagination.previous'), pagination_page_path(base_params, current_page - 1), class: 'page-link' %>
       <% else %>
         <span class="page-link"><%= t('shared.pagination.previous') %></span>
       <% end %>
@@ -53,7 +54,7 @@
 
     <li class="page-item <%= 'disabled' unless current_page < total_pages %>">
       <% if current_page < total_pages %>
-        <%= link_to t('shared.pagination.next'), url_for(pagination_params.merge(page: current_page + 1)), class: 'page-link' %>
+        <%= link_to t('shared.pagination.next'), pagination_page_path(base_params, current_page + 1), class: 'page-link' %>
       <% else %>
         <span class="page-link"><%= t('shared.pagination.next') %></span>
       <% end %>
@@ -64,14 +65,14 @@
         <% if page_number == current_page %>
           <span class="page-link"><%= page_number %></span>
         <% else %>
-          <%= link_to page_number, url_for(pagination_params.merge(page: page_number)), class: 'page-link' %>
+          <%= link_to page_number, pagination_page_path(base_params, page_number), class: 'page-link' %>
         <% end %>
       </li>
     <% end %>
 
     <li class="page-item <%= 'disabled' unless current_page < total_pages %>">
       <% if current_page < total_pages %>
-        <%= link_to t('shared.pagination.last'), url_for(pagination_params.merge(page: total_pages)), class: 'page-link' %>
+        <%= link_to t('shared.pagination.last'), pagination_page_path(base_params, total_pages), class: 'page-link' %>
       <% else %>
         <span class="page-link"><%= t('shared.pagination.last') %></span>
       <% end %>

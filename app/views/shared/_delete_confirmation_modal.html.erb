@@ -7,14 +7,18 @@
 <% cancel_label = local_assigns.fetch(:cancel_label, t('common.cancel')) %>
 <% title = local_assigns.fetch(:title, t('shared.delete_confirmation_modal.title')) %>
 <% subtitle = local_assigns.fetch(:subtitle, t('shared.delete_confirmation_modal.subtitle')) %>
+<% close_aria = local_assigns.fetch(:close_aria, t('shared.delete_confirmation_modal.close_aria')) %>
 <% description = local_assigns.fetch(:description, t('shared.delete_confirmation_modal.description', resource_name: resource_name)) %>
 <% password_required = local_assigns.fetch(:password_required, false) %>
 <% password_label = local_assigns.fetch(:password_label, t('shared.delete_confirmation_modal.password_label')) %>
 <% confirm_class = local_assigns.fetch(:confirm_class, 'btn btn-outline-danger') %>
 <% cancel_class = local_assigns.fetch(:cancel_class, 'btn btn-outline-secondary') %>
+<%# form_data: atributos data- do formulário de excluir. Os comentários (T34) usam data-async-comment-form para o JS da
+    página enviar por JSON e trocar a seção, como nas outras ações de comentário. %>
+<% form_data = local_assigns.fetch(:form_data, {}) %>
 
 <% delete_confirmation_content = capture do %>
-  <%= form_with url: delete_url, method: :delete, local: true, html: { class: 'app-confirmation-modal-stack' } do |form| %>
+  <%= form_with url: delete_url, method: :delete, local: true, data: form_data, html: { class: 'app-confirmation-modal-stack' } do |form| %>
     <% if password_required %>
       <div class="app-confirmation-modal-panel">
         <p class="app-confirmation-modal-content mb-3"><%= description %></p>
@@ -90,7 +94,7 @@
   modal_id: modal_id,
   title: title,
   subtitle: subtitle,
-  close_aria: t('shared.delete_confirmation_modal.close_aria'),
+  close_aria: close_aria,
   delete_controlled: true,
   close_data_attribute_value: modal_id,
   content: delete_confirmation_content

@@ -1,0 +1,30 @@
+<% content_for :title, "#{t('taxonomies.title')} - Prompto" %>
+
+<%# T32 (D3): a aba de categorias da página "Categorias e etiquetas" (admin e moderador). %>
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-10 col-xl-8">
+      <%= render 'shared/taxonomy_header' %>
+
+      <div class="mb-4">
+        <%= render 'shared/taxonomy_name_form', record: @new_record, label: t('categories.index.new_label'), submit: t('taxonomies.create') %>
+      </div>
+
+      <% if @records.any? %>
+        <ul class="list-group">
+          <%= render partial: 'categories/category', collection: @records %>
+        </ul>
+
+        <%# Os destinos da mesclagem: um datalist só, para a página toda. Um select em cada linha repetiria todos os
+            nomes em cada linha (a página cresceria com o quadrado do número de itens). %>
+        <datalist id="category-names">
+          <% @records.each do |category| %>
+            <option value="<%= category.name %>"></option>
+          <% end %>
+        </datalist>
+      <% else %>
+        <p class="text-body-secondary"><%= t('categories.index.empty') %></p>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -7,6 +7,8 @@
 <%# @can_edit_fields (sempre booleano no controller) é a única fonte, no servidor e no Vue (data-can-edit-fields). %>
 <%# B6: data-copy-content é o texto puro do prompt salvo (prompt_plain_text), em atributo estático, sem j. Quem
     edita copia o texto calculado a partir do HTML atual do editor (htmlToPlainText, em _vue_app). %>
+<%# B7 (T33): data-usage-path é onde o JS registra o uso depois de copiar. Vazio para o autor (o uso do próprio
+    prompt não conta) e num prompt novo. %>
 <div
     class="prompts-new-page"
     id="prompt-form-app"
@@ -20,6 +22,9 @@
     data-selected-tag-ids="<%= json_escape((@prompt.tag_ids.presence || []).map(&:to_s).to_json) %>"
     data-selected-category-id="<%= @prompt.category_id %>"
     data-selected-category-name="<%= @prompt.try(:category)&.name.to_s %>"
+    data-categories-path="<%= categories_path %>"
+    data-tags-path="<%= tags_path %>"
+    data-max-tags="<%= Prompt::MAX_TAGS %>"
     data-author-name="<%= prompt_author_label(@prompt, current_user) %>"
     data-is-anonymous="<%= @prompt.is_anonymous? %>"
     data-is-editing="<%= @prompt.persisted? %>"
@@ -29,6 +34,7 @@
     data-favorite-path="<%= @prompt.persisted? ? prompt_favorite_path(@prompt) : '' %>"
     data-favorite-return-path="<%= @prompt.persisted? ? prompt_path(@prompt) : '' %>"
     data-copy-content="<%= prompt_plain_text(@prompt.content) %>"
+    data-usage-path="<%= @prompt.persisted? && policy(@prompt).use? ? prompt_usage_path(@prompt) : '' %>"
     data-visibility="<%= @prompt.visibility.presence || "private" %>"
 >
     <% category_filter_path = if @prompt.persisted? && @prompt.category_id.present?
@@ -78,21 +84,30 @@
 
                     <div class="toolbar-actions">
                         <% if @can_edit_fields %>
-                            <div class="category-combobox app-dropdown" :style="categoryComboboxStyle">
+                            <%# B4: o nome digitado e os nomes da lista são texto de usuário: só por v-model e v-text (T2A).
+                                O focusout fica no combobox inteiro: o Tab passa pelo campo, pelo × e pelas opções sem
+                                fechar a lista, e só a saída do combobox devolve o texto. O mousedown.prevent na lista e
+                                no botão mantém o foco no campo ao clicar (no Safari, o botão clicado não recebe foco).
+                                Esc e as setas com o foco numa opção passam pelo handleCategoryMenuKeydown, antes do Bootstrap. %>
+                            <div class="category-combobox app-dropdown" :style="categoryComboboxStyle" ref="categoryCombobox" @focusout="handleCategoryFocusout" @keydown.esc="closeCategoryResults">
                                 <input
                                     v-model.trim="categoryQuery"
                                     type="text"
                                     class="form-control form-control-sm toolbar-input category-combobox-input"
                                     placeholder="<%= t('prompts.editor.category_placeholder') %>"
+                                    maxlength="<%= Category::NAME_MAX_LENGTH %>"
+                                    autocomplete="off"
                                     ref="categoryComboboxInput"
                                     :disabled="!canEditFields"
                                     @input="handleCategoryInput"
+                                    @keydown.enter="handleCategoryEnter"
                                 >
 
                                 <button
                                     type="button"
                                     class="category-combobox-action"
                                     :disabled="!canEditFields"
+                                    @mousedown.prevent
                                     @click="handleCategoryAction"
                                     :aria-expanded="String(showCategoryResults)"
                                     :aria-label="categoryActionAriaLabel"
@@ -100,10 +115,17 @@
                                     <i class="bi" :class="selectedCategoryId ? 'bi-x-lg' : (showCategoryResults ? 'bi-chevron-up' : 'bi-chevron-down')"></i>
                                 </button>
 
-                                <ul v-if="showCategoryResults && displayCategories.length" class="dropdown-menu category-search-menu app-dropdown__menu show">
+                                <ul v-if="showCategoryResults && (displayCategories.length || newCategoryName)" class="dropdown-menu category-search-menu app-dropdown__menu show" @mousedown.prevent>
                                     <li v-for="category in displayCategories" :key="category.id">
                                         <button type="button" class="dropdown-item app-dropdown__item" @click="selectCategory(category)">
                                             <span v-text="category.name"></span>
+                                        </button>
+                                    </li>
+                                    <%# aria-disabled, e não disabled: o botão focado pelo teclado continua com o foco durante o pedido. %>
+                                    <li v-if="newCategoryName">
+                                        <button type="button" class="dropdown-item app-dropdown__item text-wrap text-break" :class="{ disabled: categoryRequestInFlight }" :aria-disabled="String(categoryRequestInFlight)" @click="createCategory">
+                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+                                            <span v-text="createCategoryLabel"></span>
                                         </button>
                                     </li>
                                 </ul>
@@ -115,7 +137,7 @@
                             <% end %>
                         <% end %>
 
-                        <%= render "tag_picker" %>
+                        <%= render "prompts/tag_picker" %>
                     </div>
                 </div>
 
@@ -254,10 +276,14 @@
                         <% end %>
                     </div>
 
+                    <%# O autor muda as equipes dele no modal ("Selecionar equipes") e salva. O modal só lista as equipes de que ele
+                        participa: nas outras (uma de que saiu), o "Remover" daqui é o caminho do autor (T36, item da T1B). Quem
+                        gerencia a equipe sem ser o autor também remove por aqui. A regra é a do servidor (PromptTeamPolicy#destroy?). %>
+                    <% modal_team_ids = (@available_teams || []).map(&:id) %>
                     <div class="prompt-team-shares-list" v-pre>
                         <% @prompt_team_shares.each do |prompt_team| %>
-                            <%# O autor remove equipes desmarcando no modal de equipes e salvando; o botão aqui é de quem gerencia a equipe sem ser o autor. %>
-                            <% removable_by_current_user = !@can_edit_fields && policy(prompt_team).destroy? %>
+                            <% outside_team_modal = !@can_edit_fields || modal_team_ids.exclude?(prompt_team.team_id) %>
+                            <% removable_by_current_user = outside_team_modal && policy(prompt_team).destroy? %>
                             <% last_team_share = @prompt_team_shares.size == 1 %>
 
                             <div class="prompt-team-share-item">
@@ -334,8 +360,13 @@
             </div>
         </div>
 
+        <%# B4 (T31): o texto buscado, os nomes da lista e o rótulo de criar são texto de usuário: só por v-model e
+            v-text (T2A). Ao abrir, o foco vai para a busca. Enter na busca faz o mesmo que a primeira opção da lista
+            (marca a etiqueta ou cria a digitada); Tab passa pelas etiquetas e pelo "Criar…", onde Espaço e Enter
+            marcam e criam; Esc fecha o modal. Ao fechar, o foco volta ao botão de tags. O limite vem de
+            data-max-tags (Prompt::MAX_TAGS), e o servidor recusa a etiqueta além dele. %>
         <div v-if="tagModalOpen" class="team-modal-backdrop" @click.self="closeTagModal">
-            <div class="team-modal-card" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+            <div class="team-modal-card" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title" ref="tagModal" @keydown.esc="closeTagModal">
                 <div class="team-modal-header">
                     <div>
                         <h5 id="tag-modal-title" class="team-modal-title"><%= t('prompts.editor.tag_modal.title') %></h5>
@@ -346,13 +377,25 @@
                     </button>
                 </div>
 
+                <input
+                    v-model="tagQuery"
+                    type="search"
+                    class="form-control form-control-sm tag-search-input"
+                    placeholder="<%= t('prompts.editor.tag_modal.search_placeholder') %>"
+                    aria-label="<%= t('prompts.editor.tag_modal.search_label') %>"
+                    maxlength="<%= Tag::NAME_MAX_LENGTH %>"
+                    autocomplete="off"
+                    ref="tagSearchInput"
+                    @keydown.enter="handleTagSearchEnter"
+                >
+
                 <div class="team-modal-actions">
                     <button type="button" class="btn btn-sm copy-button" @click="clearAllTags" :disabled="!selectedTagIds.length"><%= t('prompts.editor.tag_modal.clear_all') %></button>
-                    <span class="team-selection-summary" v-text="tagSelectionSummary"></span>
+                    <span class="team-selection-summary" aria-live="polite" v-text="tagSelectionSummary"></span>
                 </div>
 
-                <div v-if="availableTags.length" class="team-checklist">
-                    <label v-for="tag in availableTags" :key="tag.id" class="team-check-item">
+                <div v-if="displayTags.length || newTagName" class="team-checklist">
+                    <label v-for="tag in displayTags" :key="tag.id" class="team-check-item">
                         <input
                             type="checkbox"
                             class="team-check-input"
@@ -360,9 +403,26 @@
                             :checked="selectedTagIds.includes(String(tag.id))"
                             :disabled="isTagOptionDisabled(tag.id)"
                             @change="toggleTagSelection(tag.id)"
+                            @keydown.enter.prevent="toggleTagSelection(tag.id)"
                         >
                         <span class="team-check-label" v-text="tag.name"></span>
                     </label>
+
+                    <%# Com o limite atingido, fica disabled, como as etiquetas não marcadas. Durante o pedido, aria-disabled, e
+                        não disabled: o botão focado pelo teclado continua com o foco. %>
+                    <button
+                        v-if="newTagName"
+                        type="button"
+                        class="team-check-item w-100 text-start text-break"
+                        :class="{ 'opacity-50': tagLimitReached || tagRequestInFlight }"
+                        :disabled="tagLimitReached"
+                        :aria-disabled="String(tagLimitReached || tagRequestInFlight)"
+                        @click="createTag"
+                    >
+                        <%# bi-plus-circle, e não bi-plus-lg: o cabeçalho pinta todo .bi-plus-lg de branco (botão "Novo prompt"). %>
+                        <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                        <span class="team-check-label" v-text="createTagLabel"></span>
+                    </button>
                 </div>
 
                 <div v-else class="team-empty-state"><%= t('prompts.editor.tag_modal.empty_state') %></div>
@@ -374,10 +434,10 @@
             </div>
         </div>
 
-        <%= render 'edit_confirmation_modal' %>
+        <%= render 'prompts/edit_confirmation_modal' %>
 
-        <%= render "comments_section" %>
+        <%= render "prompts/comments_section" %>
     </div>
 </div>
 
-<%= render "vue_app" %>
+<%= render "prompts/vue_app" %>

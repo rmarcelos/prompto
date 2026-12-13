@@ -1,5 +1,6 @@
 class UsersController < ApplicationController
   USERS_INDEX_PER_PAGE = 10
+  PROFILE_LIST_PER_PAGE = 10
 
   # Calback DO CONTROLLER quer força o uso da função privada ":set_user", que espera um id.
   # Por isso index não deve ser listada aqui.
@@ -23,7 +24,6 @@ class UsersController < ApplicationController
   end
 
   def show
-    @created_prompts = prompt_card_scope(profile_created_prompts_scope).recent
     @prompt_scope = selected_prompt_scope
     @prompt_search_in = selected_prompt_search_in
     @prompt_query = params[:query].to_s.strip
@@ -33,8 +33,13 @@ class UsersController < ApplicationController
                                       .where(prompts: { id: related_prompt_ids_scope.select(:id) })
                                       .distinct
                                       .alphabetical
-    @visible_prompts = prompt_card_scope(apply_prompt_filters(active_prompt_scope)).recent
-    @visible_comments = @prompt_scope == "commented" ? comment_card_scope(apply_comment_filters(commented_comments_scope)).order(created_at: :desc) : Comment.none
+    # B17: só a lista da aba aberta é paginada, 10 por página como em /prompts. Os números do perfil
+    # (set_profile_overview_stats) continuam sobre todos os prompts.
+    if @prompt_scope == "commented"
+      @visible_comments, @profile_list_pagination = paginate_scope(profile_comments_scope, per_page: PROFILE_LIST_PER_PAGE)
+    else
+      @visible_prompts, @profile_list_pagination = paginate_scope(profile_prompts_scope, per_page: PROFILE_LIST_PER_PAGE)
+    end
   end
 
   def new
@@ -82,8 +87,7 @@ class UsersController < ApplicationController
       Users::TeamMembershipSync.new(
         user: @user,
         teams: @available_teams,
-        memberships: permitted_team_membership_params,
-        assign_roles: policy(@user).change_team_role?
+        memberships: permitted_team_membership_params
       ).call
     end
 
@@ -187,12 +191,20 @@ class UsersController < ApplicationController
     relation.includes(:comment_votes, prompt: [ :creator, :category ])
   end
 
+  # O id desempata itens criados no mesmo instante: sem ele, a ordem entre páginas não é garantida e um
+  # item pode repetir ou sumir.
+  def profile_prompts_scope
+    prompt_card_scope(apply_prompt_filters(active_prompt_scope)).recent.order(id: :desc)
+  end
+
+  def profile_comments_scope
+    comment_card_scope(apply_comment_filters(commented_comments_scope)).order(created_at: :desc, id: :desc)
+  end
+
   def active_prompt_scope
     case @prompt_scope
     when "favorited"
       favorited_prompts_scope
-    when "commented"
-      commented_prompts_scope
     else
       profile_created_prompts_scope
     end
@@ -202,12 +214,13 @@ class UsersController < ApplicationController
     Prompt.joins(:favorites).where(favorites: { user_id: @user.id }).distinct
   end
 
-  def commented_prompts_scope
-    Prompt.joins(:comments).where(comments: { creator_id: @user.id }).distinct
-  end
-
+  # Só os comentários ativos (T35, T34). T16: o comentário do dono do perfil no próprio prompt anônimo só aparece para
+  # ele (view_anonymous_prompts?): para os outros, o texto, igual ao da página do prompt, ligaria o nome ao prompt.
   def commented_comments_scope
-    @user.created_comments.where(deleted_at: nil)
+    comments = @user.created_comments.active
+    return comments if policy(@user).view_anonymous_prompts?
+
+    comments.where.not(prompt_id: @user.created_prompts.where(is_anonymous: true).select(:id))
   end
 
   def apply_comment_filters(relation)
@@ -265,7 +278,7 @@ class UsersController < ApplicationController
 
     Prompt.where(id: profile_created_prompts_scope.select(:id))
           .or(Prompt.where(id: Favorite.where(user_id: @user.id).select(:prompt_id)))
-          .or(Prompt.where(id: Comment.where(creator_id: @user.id).select(:prompt_id)))
+          .or(Prompt.where(id: commented_comments_scope.select(:prompt_id)))
   end
 
   # Prompts do perfil (lista, números e filtros). S9: os anônimos só para o próprio dono.
@@ -298,8 +311,9 @@ class UsersController < ApplicationController
     @user_team_memberships_by_team_id = @user.team_users.index_by(&:team_id)
   end
 
+  # Só o "participa" de cada equipe (D2, T36): o cargo não vem do perfil, nem para o admin.
   def permitted_team_membership_params
-    permitted_filters = @available_teams.map { |team| { team.id.to_s => [ :selected, :is_group_mod ] } }
+    permitted_filters = @available_teams.map { |team| { team.id.to_s => [ :selected ] } }
 
     params.fetch(:team_memberships, ActionController::Parameters.new).permit(*permitted_filters).to_h
   end

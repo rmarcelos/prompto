@@ -1,0 +1,8 @@
+<%# locals: (tag:) -%>
+<%# T32 (D3): excluir uma etiqueta tira-a dos prompts. O destino é opcional: com ele, a outra etiqueta fica no lugar
+    dela nesses prompts (Tags::Merge). %>
+<% in_use = tag.prompts_count.positive? %>
+<%= render 'shared/taxonomy_row', record: tag, datalist_id: 'tag-names',
+                                  delete_text: in_use ? t('tags.index.delete_in_use', count: tag.prompts_count) : t('tags.index.delete_unused'),
+                                  delete_submit: t('tags.index.delete_submit'),
+                                  target_label: (t('tags.index.target_label') if in_use) %>

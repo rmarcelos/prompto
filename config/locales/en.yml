@@ -58,11 +58,16 @@ en:
         user: User
     errors:
       messages:
+        merge_target_not_found: "“%{name}” does not exist: choose a name from the list."
+        merge_target_same: Choose a destination other than this one.
         record_invalid: 'Validation failed: %{errors}'
         restrict_dependent_destroy:
           has_many: Cannot delete record because dependent %{record} exist
           has_one: Cannot delete record because a dependent %{record} exists
       models:
+        category:
+          restrict_dependent_destroy:
+            has_many: 'This category has prompts: choose the category that will receive them.'
         comment:
           attributes:
             creator_id:
@@ -116,6 +121,27 @@ en:
       tag: Tag
       team: Team
       user: User
+  categories:
+    flashes:
+      create:
+        existing: The category “%{name}” already exists.
+        success: Category “%{name}” created.
+      destroy:
+        success: Category “%{name}” deleted.
+      merge:
+        success: Category “%{name}” deleted. Its prompts moved to “%{target}”.
+      update:
+        success: Category renamed to “%{name}”.
+    index:
+      delete_in_use:
+        one: The prompt in this category moves to the destination category, and this one is deleted.
+        other: The %{count} prompts in this category move to the destination category, and this one is deleted.
+      delete_submit: Delete category
+      delete_unused: This category has no prompts and can be deleted.
+      empty: No categories yet.
+      merge_submit: Move the prompts and delete
+      new_label: New category
+      target_label: Destination category
   comment_votes:
     flashes:
       create:
@@ -126,6 +152,14 @@ en:
     flashes:
       create:
         success: Comment created successfully.
+      destroy:
+        success: Comment deleted.
+      pin:
+        success: Comment pinned to the top.
+      unpin:
+        success: Comment unpinned.
+      update:
+        success: Comment updated.
   common:
     actions: Action
     back: Back
@@ -247,6 +281,7 @@ en:
   flashes:
     forbidden: You are not allowed to do that.
     record_not_found: Record not found.
+    too_many_creations: You created too many items in a short time. Wait a minute and try again.
   layouts:
     header:
       help: Help
@@ -258,6 +293,7 @@ en:
       edit_profile: Edit profile
       logout: Log out
       my_menu: My menu
+      taxonomies: Categories and tags
       toggle: Open user menu
   prompts:
     actions:
@@ -280,9 +316,23 @@ en:
         other: "%{count} likes"
       next_tag: Show next tag
     comment:
+      action_error: The action on the comment could not be completed. Reload the page and try again.
+      actions:
+        delete: Delete
+        edit: Edit
+        pin: Pin
+        save: Save
+        unpin: Unpin
       author_cannot_vote: Authors cannot vote on their own comment
+      delete_subtitle: The text leaves the page for good; the votes stay.
       downvote_title: Downvote comment
+      edit_label: Edit comment
+      pinned: Pinned
+      prompt_author: Prompt author
       remove_vote_title: Remove vote
+      removed: Comment removed
+      removed_cannot_vote: A removed comment does not take votes
+      resource_name: this comment
       upvote_title: Upvote comment
       vote_error: The vote could not be recorded.
     comments_section:
@@ -294,7 +344,7 @@ en:
         hint: Suggest revisions by copying prompt excerpts and marking additions in green, changes in yellow, and removals in red.
         removed: Removal
       save_first: Save the prompt before enabling comments and votes.
-      single_comment_body: Delete the previous one to add a new comment
+      single_comment_body: Edit your comment below or delete it to write a new one.
       single_comment_title: You already suggested an improvement for this prompt
       submit: Comment
       submit_error: The comment could not be sent.
@@ -312,6 +362,8 @@ en:
       category_action:
         open: Open category list
         remove_and_open: Remove the selected category and open the list
+      category_create: Create category “%{name}”
+      category_create_error: The category could not be created.
       category_link_aria: Filter prompts in category %{category}
       category_placeholder: Search category...
       comment_prompt: Comment Prompt
@@ -346,11 +398,15 @@ en:
           confirm: Confirm update
           subtitle: The changes will be saved and replace the current version of this prompt.
           title: Confirm prompt update
+      tag_create: Create tag “%{name}”
+      tag_create_error: The tag could not be created.
       tag_modal:
         clear_all: Clear selection
         close_aria: Close tag selection
         conclude: Done
-        empty_state: There are no tags yet.
+        empty_state: There are no tags yet. Type a name in the field above to create the first one.
+        search_label: Search or create a tag
+        search_placeholder: Search tags...
         subtitle: Choose up to %{max_tags} tags for this prompt.
         title: Select tags
       team_modal:
@@ -470,8 +526,7 @@ en:
         available: You can select up to %{max_tags} tags
         reached: Limit of %{max_tags} tags reached
       tag_selection_summary:
-        count: "%{count}/%{max_tags} tag(s) selected"
-        none_selected: No tags selected
+        count: "%{count} of %{max_tags}"
       team_selection_summary:
         count: "%{count} team(s) selected"
         no_teams_available: No teams available
@@ -510,6 +565,41 @@ en:
       last_word_connector: ", and "
       two_words_connector: " and "
       words_connector: ", "
+  tags:
+    flashes:
+      create:
+        existing: The tag “%{name}” already exists.
+        success: Tag “%{name}” created.
+      destroy:
+        success: Tag “%{name}” deleted.
+      merge:
+        success: Tag “%{name}” deleted. Its prompts now use “%{target}”.
+      update:
+        success: Tag renamed to “%{name}”.
+    index:
+      delete_in_use:
+        one: The tag is removed from its prompt. To put another tag in its place, choose the destination tag.
+        other: The tag is removed from its %{count} prompts. To put another tag in its place, choose the destination tag.
+      delete_submit: Delete tag
+      delete_unused: This tag is not on any prompt and can be deleted.
+      empty: No tags yet.
+      new_label: New tag
+      target_label: Destination tag (optional)
+  taxonomies:
+    create: Create
+    delete: Delete
+    intro: Anyone signed in creates categories and tags in the prompt editor. Here, administrators and moderators rename and delete them. To join two, such as “Educacao” and “Educação”, delete one and choose the other as the destination of its prompts.
+    prompts_count:
+      one: 1 prompt
+      other: "%{count} prompts"
+    rename: Rename
+    rename_label: New name
+    rename_taken_hint: To join the two, use Delete on this row and choose the other as the destination.
+    save: Save
+    tabs:
+      categories: Categories
+      tags: Tags
+    title: Categories and tags
   teams:
     edit:
       back: Back to team
@@ -531,6 +621,15 @@ en:
       new_button: Create team
       prompts_count: Shared prompts
       title: Teams
+    membership:
+      flashes:
+        create:
+          already_member: You are already in this team.
+          success: You joined the team as a member.
+        destroy:
+          creator_forbidden: 'The team creator cannot leave it: the creator is always a team moderator.'
+          not_member: You are not in this team.
+          success: You left the team.
     memberships:
       available_users_count:
         one: 1 user available
@@ -566,6 +665,13 @@ en:
       creator: Created by
       email_column: Email
       empty_members: This team has no linked members yet.
+      join_button: Join team
+      leave_button: Leave team
+      leave_modal:
+        close_aria: Close the leave team confirmation
+        description: You will no longer see the prompts shared only with %{team_name} and, if you are a team moderator, you lose that role. The prompts you shared with the team stay with it; to remove them, use Remove visibility on each prompt page.
+        subtitle: You can join again at any time, as a member.
+        title: Leave team
       member_column: User
       members_title: Team members
       no_permission: You can view the members, but not manage this team.
@@ -589,10 +695,9 @@ en:
         creator_badge: Team creator
         empty_state: There are no teams yet.
         member_subtitle: Check the teams you belong to. You join as a member; the moderator profile is granted on the team page by whoever manages it.
-        role_column: Team profile
         save: Save teams
-        selected_column: Linked
-        subtitle: Choose which teams this user belongs to and define the profile inside each one.
+        selected_column: Joined
+        subtitle: Check the teams this user belongs to. New members join as members; the moderator profile is granted on the team page by whoever manages it.
         team_column: Team
         title: User teams
       title: Edit user

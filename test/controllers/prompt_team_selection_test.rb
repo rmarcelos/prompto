@@ -54,6 +54,69 @@ class PromptTeamSelectionTest < ActionDispatch::IntegrationTest
     assert_empty prompt.reload.team_ids
   end
 
+  # T36 (item da T1B): o modal só lista as equipes do autor. Na equipe de que ele saiu, o caminho é o "Remover
+  # visualização" do bloco "Visualização por times", com a regra do servidor (PromptTeamPolicy#destroy?). Nas equipes de
+  # que ele participa, continua o modal.
+  test "T1B: o autor tira o prompt da equipe de que saiu pelo bloco Visualização por times" do
+    prompt = create_team_prompt(@unchecked_team, @left_team)
+    leave(@left_team)
+    sign_in @author
+
+    get prompt_path(prompt)
+
+    assert_response :success
+    remove_left = "form[action='#{prompt_prompt_team_path(prompt, @left_team)}']"
+    assert_select ".prompt-team-shares [data-delete-modal-open='delete-prompt-team-#{prompt.id}-#{@left_team.id}']",
+                  text: I18n.t("prompts.team_shares.remove_button"), count: 1
+    assert_select ".prompt-team-shares #{remove_left}", 1
+    assert_select "form[action='#{prompt_prompt_team_path(prompt, @unchecked_team)}']", 0
+    # Fora do formulário do prompt (S4) e dentro do v-pre (T2A: o nome da equipe não vira template do Vue).
+    assert_select "form[ref='promptForm'] #{remove_left}", 0
+    assert_select ".prompt-team-shares-list[v-pre] #{remove_left}", 1
+
+    assert_difference("PromptTeam.count", -1) { delete prompt_prompt_team_path(prompt, @left_team) }
+
+    assert_response :see_other
+    assert_redirected_to prompt_path(prompt)
+    assert_equal I18n.t("prompts.team_shares.flashes.destroy.success"), flash[:success]
+    assert_equal [ @unchecked_team.id ], prompt.reload.team_ids
+  end
+
+  # Enquanto a visibilidade for "equipe", o prompt fica em pelo menos uma: na única equipe, o autor vê o aviso e o
+  # botão desligado, como quem gerencia a equipe.
+  test "T1B: na única equipe do prompt, o autor que saiu vê o aviso e o Remover desligado" do
+    prompt = create_team_prompt(@left_team)
+    leave(@left_team)
+    sign_in @author
+
+    get prompt_path(prompt)
+
+    assert_response :success
+    assert_select ".prompt-team-shares form[action='#{prompt_prompt_team_path(prompt, @left_team)}']", 0
+    assert_select ".prompt-team-shares button.prompt-team-share-disabled-button[disabled]",
+                  text: I18n.t("prompts.team_shares.remove_button"), count: 1
+    assert_select ".prompt-team-share-note", text: I18n.t("prompts.team_shares.last_team_notice")
+  end
+
+  # Trava: o "Remover" do autor consulta a política de cada equipe, e isso não pode virar uma consulta por equipe.
+  test "T1B: o Remover do autor não faz uma consulta a mais por equipe" do
+    owner = @unchecked_team.creator
+    extra_teams = 2.times.map do |index|
+      Team.create!(name: "Equipe T1B Extra #{index} #{SecureRandom.hex(4)}", creator: owner, updater: owner)
+    end
+    few = create_team_prompt(@unchecked_team, @left_team)
+    many = create_team_prompt(@unchecked_team, @left_team, *extra_teams)
+    leave(@left_team)
+    sign_in @author
+
+    get prompt_path(few)
+    few_queries = queries_count { get prompt_path(few) }
+    many_queries = queries_count { get prompt_path(many) }
+
+    assert_select ".prompt-team-shares form[action^='/prompts/#{many.to_param}/prompt_teams/']", 3
+    assert_equal few_queries, many_queries
+  end
+
   private
 
   def create_user(handle, name)

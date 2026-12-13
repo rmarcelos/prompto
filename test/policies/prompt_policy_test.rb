@@ -77,6 +77,20 @@ class PromptPolicyTest < PolicyTestCase
     end
   end
 
+  # T33 (B7): copiar o texto registra um uso para qualquer logado, menos o autor (o uso do próprio prompt não conta
+  # no "usos" do perfil nem no ranking). Como em favorite?, a visibilidade vem do escopo Prompt.visible_to, no
+  # controller (UsagesController#set_prompt).
+  test "B7: registrar o uso de um prompt" do
+    assert_permissions %i[use?],
+      visitante: [ false ],
+      comum:     [ true  ],
+      moderador: [ true  ],
+      admin:     [ true  ],
+      autor:     [ false ] do |role|
+      PromptPolicy.new(actor(role), @prompt)
+    end
+  end
+
   # S9 (T16): num prompt anônimo, só o próprio autor vê quem o escreveu. Admin e moderador veem como
   # qualquer pessoa.
   test "S9: ver o autor de um prompt" do

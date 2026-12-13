@@ -1,0 +1,25 @@
+<%# O campo de comentário com a barra de formatação e os marcadores de revisão: o de comentar e o de editar (T34).
+    O JS da página (_vue_app) formata o texto e o copia para o textarea escondido (data-rich-editor-source), que é o
+    que o formulário envia. Só o de comentar recebe o texto do botão "Comentar Prompt" (data-prompt-comment-editor).
+    No de editar, o textarea não é required: o texto vazio vai ao servidor, que responde com a mensagem (422). %>
+<% composer = local_assigns.fetch(:composer, false) %>
+<div class="rich-editor-shell rich-editor-shell--comment" data-rich-editor-shell>
+  <div class="rich-editor-toolbar" data-rich-editor-toolbar>
+    <button type="button" class="rich-editor-button" data-rich-editor-command="bold" aria-label="<%= t('prompts.editor.formatting.bold') %>"><i class="bi bi-type-bold"></i></button>
+    <button type="button" class="rich-editor-button" data-rich-editor-command="italic" aria-label="<%= t('prompts.editor.formatting.italic') %>"><i class="bi bi-type-italic"></i></button>
+    <button type="button" class="rich-editor-button" data-rich-editor-command="insertUnorderedList" aria-label="<%= t('prompts.editor.formatting.bullets') %>"><i class="bi bi-list-ul"></i></button>
+    <button type="button" class="rich-editor-button" data-rich-editor-command="insertOrderedList" aria-label="<%= t('prompts.editor.formatting.enumeration') %>"><i class="bi bi-list-ol"></i></button>
+    <button type="button" class="rich-editor-button rich-editor-button--green" data-rich-editor-highlight="comment-highlight--green" aria-label="<%= t('prompts.comments_section.review_marks.added') %>"><i class="bi bi-highlighter"></i></button>
+    <button type="button" class="rich-editor-button rich-editor-button--yellow" data-rich-editor-highlight="comment-highlight--yellow" aria-label="<%= t('prompts.comments_section.review_marks.changed') %>"><i class="bi bi-highlighter"></i></button>
+    <button type="button" class="rich-editor-button rich-editor-button--red" data-rich-editor-highlight="comment-highlight--red" aria-label="<%= t('prompts.comments_section.review_marks.removed') %>"><i class="bi bi-highlighter"></i></button>
+  </div>
+
+  <% if composer %>
+    <div class="rich-editor-content rich-editor-content--comment" contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="true" data-prompt-comment-editor="true" data-rich-editor-placeholder="<%= t('prompts.comments_section.placeholder') %>"><%= render_comment_rich_text(form.object.content) %></div>
+  <% else %>
+    <div class="rich-editor-content rich-editor-content--comment" contenteditable="true" role="textbox" aria-multiline="true" aria-label="<%= t('prompts.comment.edit_label') %>" data-rich-editor="true" data-rich-editor-placeholder="<%= t('prompts.comments_section.placeholder') %>"><%= render_comment_rich_text(form.object.content) %></div>
+  <% end %>
+
+  <%= form.text_area :content, class: "rich-editor-source", placeholder: t('prompts.comments_section.placeholder'), required: composer, maxlength: 1500, data: { rich_editor_source: true } %>
+</div>
+<p class="rich-text-hint rich-text-hint--comment"><%= t('prompts.comments_section.review_marks.hint') %></p>

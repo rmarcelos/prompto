@@ -93,6 +93,56 @@ class PromptAnonymityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # T16: o autor que comenta no próprio prompt anônimo aparece como "Autor do prompt" para quem não vê o autor
+  # (PromptPolicy#see_author?), na página e no HTML que o JSON devolve. Ele mesmo continua vendo o próprio nome.
+  test "T16: o comentário do autor no próprio prompt anônimo não revela o nome" do
+    Comment.create!(prompt: @anonymous_prompt, content: "Nota da autora", creator: @author, updater: @author)
+    prompt_author_label = I18n.t("prompts.comment.prompt_author")
+
+    other_viewers.each do |label, viewer|
+      sign_in viewer
+
+      get prompt_path(@anonymous_prompt)
+      assert_response :success, label
+      assert_includes response.body, "Nota da autora", label
+      assert_not_includes response.body, @author.name, "#{label} recebeu o nome do autor no comentário"
+      assert_select ".comment-item .fw-semibold", text: prompt_author_label
+
+      post prompt_comments_path(@anonymous_prompt), params: { comment: { content: "Resposta de #{label}" } }, as: :json
+      section_html = response.parsed_body["comments_section_html"]
+      assert_includes section_html, prompt_author_label, label
+      assert_not_includes section_html, @author.name, "#{label} recebeu o nome do autor no JSON"
+
+      sign_out viewer
+    end
+
+    sign_in @author
+    get prompt_path(@anonymous_prompt)
+    assert_select ".comment-item .fw-semibold", text: @author.name
+  end
+
+  # T16: no perfil do autor, a aba de comentários (só o dono e o admin a veem) não lista o comentário dele no próprio
+  # prompt anônimo para o admin: o texto, igual ao da página do prompt, ligaria o nome ao prompt.
+  test "T16: a aba de comentários do perfil não mostra o comentário do autor no próprio prompt anônimo" do
+    Comment.create!(prompt: @anonymous_prompt, content: "Nota da autora", creator: @author, updater: @author)
+    signed_prompt = create_prompt("Prompt assinado #{SecureRandom.hex(4)}", create_category("Categoria assinada #{SecureRandom.hex(4)}"), anonymous: false)
+    Comment.create!(prompt: signed_prompt, content: "Nota no assinado", creator: @author, updater: @author)
+
+    sign_in create_user("admin", "admin-#{SecureRandom.hex(4)}", "Admin T16")
+    get user_path(@author, scope: "commented")
+
+    assert_response :success
+    assert_includes response.body, "Nota no assinado"
+    assert_not_includes response.body, "Nota da autora"
+    assert_not_includes response.body, @anonymous_category.name
+
+    sign_in @author
+    get user_path(@author, scope: "commented")
+
+    assert_includes response.body, "Nota da autora"
+    assert_includes response.body, "Nota no assinado"
+  end
+
   test "D6: o perfil não mostra o @handle tirado do e-mail" do
     { "outra pessoa" => @reader, "o próprio dono" => @author }.each do |label, viewer|
       sign_in viewer

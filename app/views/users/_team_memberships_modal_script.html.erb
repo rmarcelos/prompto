@@ -12,15 +12,6 @@
       modal.setAttribute('hidden', 'hidden');
     };
 
-    const syncRoleSelect = (checkbox) => {
-      const select = document.getElementById(checkbox.dataset.targetSelectId);
-      if (!select || select.dataset.lockRole === 'true') {
-        return;
-      }
-
-      select.disabled = !checkbox.checked;
-    };
-
     openButton.addEventListener('click', () => {
       modal.removeAttribute('hidden');
       modal.classList.add('is-open');
@@ -30,11 +21,6 @@
       if (event.target === modal || event.target.closest('[data-profile-team-modal-close="true"]')) {
         closeModal();
       }
-    });
-
-    modal.querySelectorAll('[data-team-membership-checkbox="true"]').forEach((checkbox) => {
-      syncRoleSelect(checkbox);
-      checkbox.addEventListener('change', () => syncRoleSelect(checkbox));
     });
 
     modal.dataset.bound = 'true';

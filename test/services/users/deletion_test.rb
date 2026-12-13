@@ -55,6 +55,21 @@ class Users::DeletionTest < ActiveSupport::TestCase
     assert Prompt.exists?(own_prompt.id)
   end
 
+  # T34: a exclusão de um comentário pela página é lógica, mas a de conta continua apagando os comentários de fato
+  # (decisão do dono na T1C), inclusive os que a pessoa já tinha removido.
+  test "T1C: excluir conta apaga também os comentários removidos (a exclusão lógica não vale para conta)" do
+    prompt = create_prompt(@other)
+    removed = create_comment(prompt, @user)
+    CommentVote.create!(comment: removed, user: @other, value: 1)
+    removed.remove!(by: @user)
+    active = create_comment(prompt, @user)
+
+    Users::Deletion.new(user: @user).call
+
+    assert_not Comment.exists?(id: [ removed.id, active.id ])
+    assert_not CommentVote.exists?(comment_id: removed.id)
+  end
+
   test "T1C: comentário fixado apagado limpa pinned_comment_id" do
     prompt = create_prompt(@other)
     pinned = create_comment(prompt, @user)

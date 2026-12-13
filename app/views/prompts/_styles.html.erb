@@ -1013,6 +1013,79 @@
 		cursor: not-allowed;
 	}
 
+	/* T34: editar, excluir e fixar comentário, o selo do fixado e o comentário removido. */
+	.prompts-new-page .comment-main {
+		min-width: 0;
+	}
+
+	.prompts-new-page .comment-pinned-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		flex: 0 0 auto;
+		padding: 0.2rem 0.6rem;
+		border-radius: 999px;
+		background: rgba(125, 82, 244, 0.1);
+		color: var(--app-accent-violet);
+		font-size: 0.75rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.prompts-new-page .comment-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem;
+		margin-top: 0.5rem;
+	}
+
+	.prompts-new-page .comment-action-form {
+		margin: 0;
+	}
+
+	.prompts-new-page .comment-action-button {
+		padding: 0.2rem 0.5rem;
+		border: none;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--app-text-muted);
+		font-size: 0.8rem;
+		font-weight: 600;
+	}
+
+	.prompts-new-page .comment-action-button:hover,
+	.prompts-new-page .comment-action-button:focus-visible {
+		background: #f3efe7;
+		color: #222;
+	}
+
+	.prompts-new-page .comment-action-button--danger:hover,
+	.prompts-new-page .comment-action-button--danger:focus-visible {
+		color: #d94841;
+	}
+
+	.prompts-new-page .comment-edit-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.5rem;
+		margin-top: 0.5rem;
+	}
+
+	.prompts-new-page .comment-item.is-editing .comment-content,
+	.prompts-new-page .comment-item.is-editing .comment-actions {
+		display: none;
+	}
+
+	.prompts-new-page .comment-avatar--removed {
+		background-color: #d6d0c5;
+	}
+
+	.prompts-new-page .comment-removed {
+		color: var(--app-text-muted);
+		font-style: italic;
+	}
+
 	@media (max-width: 768px) {
 		.prompts-new-page .page-toolbar,
 		.prompts-new-page .toolbar-actions,

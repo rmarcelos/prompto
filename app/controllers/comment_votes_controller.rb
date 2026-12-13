@@ -1,4 +1,6 @@
 class CommentVotesController < ApplicationController
+  include CommentsSection
+
   before_action :require_user
   before_action :set_prompt
   before_action :set_comment
@@ -18,12 +20,8 @@ class CommentVotesController < ApplicationController
         end
 
         format.json do
-          prepare_comments_section_context
-          render json: {
-            comments_section_html: render_to_string(partial: 'prompts/comments_section', formats: [:html]),
-            message: message,
-            message_type: 'success'
-          }
+          load_comments_section(@prompt)
+          render_comments_section(message, message_type: "success")
         end
       end
     else
@@ -36,12 +34,8 @@ class CommentVotesController < ApplicationController
         end
 
         format.json do
-          prepare_comments_section_context
-          render json: {
-            comments_section_html: render_to_string(partial: 'prompts/comments_section', formats: [:html]),
-            message: message,
-            message_type: 'error'
-          }, status: :unprocessable_entity
+          load_comments_section(@prompt)
+          render_comments_section(message, message_type: "error", status: :unprocessable_entity)
         end
       end
     end
@@ -60,12 +54,8 @@ class CommentVotesController < ApplicationController
       end
 
       format.json do
-        prepare_comments_section_context
-        render json: {
-          comments_section_html: render_to_string(partial: 'prompts/comments_section', formats: [:html]),
-          message: message,
-          message_type: 'info'
-        }
+        load_comments_section(@prompt)
+        render_comments_section(message, message_type: "info")
       end
     end
   end
@@ -85,11 +75,5 @@ class CommentVotesController < ApplicationController
     return submitted_value if [-1, 1].include?(submitted_value)
 
     1
-  end
-
-  def prepare_comments_section_context
-    @comments = @prompt.comments.includes(:creator, :comment_votes).most_voted_first
-    @existing_comment = @comments.find { |comment| comment.creator_id == current_user&.id }
-    @comment = Comment.new(prompt: @prompt)
   end
 end

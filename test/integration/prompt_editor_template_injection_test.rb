@@ -24,7 +24,8 @@ class PromptEditorTemplateInjectionTest < ActionDispatch::IntegrationTest
     @viewer = create_user("user", "leitor")
     @admin = create_user("admin", "admin")
     @category = Category.create!(name: payload("categoria"), creator: @admin, updater: @admin)
-    @tags = %w[etiqueta-a etiqueta-b].map { |field| Tag.create!(name: payload(field), creator: @admin, updater: @admin) }
+    # "tag-a" e não "etiqueta-a": o nome da etiqueta tem no máximo Tag::NAME_MAX_LENGTH (30) caracteres.
+    @tags = %w[tag-a tag-b].map { |field| Tag.create!(name: payload(field), creator: @admin, updater: @admin) }
     @prompt = Prompt.create!(prompt_attributes(visibility: "public").merge(tags: @tags))
     @prompt.comments.create!(content: "<p>#{payload('comentario')}</p>", creator: @commenter, updater: @commenter)
   end
@@ -84,6 +85,72 @@ class PromptEditorTemplateInjectionTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_user_text_protected "descricao-nova", "conteudo", "categoria", "comentario", "comentarista"
+  end
+
+  # T34: quem escreveu o comentário recebe o formulário de edição com o texto dele, e o autor do prompt, os botões de
+  # fixar. O HTML que volta por JSON (comments_section_html) entra na página depois da montagem do Vue, mas segue a
+  # mesma regra: a seção inteira com v-pre, e nada de diretiva do Vue dentro dela.
+  test "T34: o formulário de edição, o selo de fixado e a seção devolvida por JSON ficam dentro de [v-pre]" do
+    comment = @prompt.comments.first
+    @prompt.update!(pinned_comment: comment)
+
+    [ @commenter, @author ].each do |user|
+      sign_in user
+      get prompt_path(@prompt)
+
+      assert_response :success
+      assert_user_text_protected "comentario", "comentarista"
+      sign_out user
+    end
+
+    sign_in @commenter
+    patch prompt_comment_path(@prompt, comment), params: { comment: { content: "<p>#{payload('comentario-editado')}</p>" } }, as: :json
+
+    assert_response :success
+    section = Nokogiri::HTML5.fragment(response.parsed_body["comments_section_html"]).at_css("#comments-section")
+    assert section, "seção de comentários não encontrada no JSON"
+    assert section.key?("v-pre"), "a seção devolvida por JSON precisa de v-pre"
+    assert_includes section.text, payload("comentario-editado")
+    assert_includes section.text, payload("comentarista")
+    assert_empty section.css("*").select { |element| vue_directives(element).any? }.map { |element| element_label(element) },
+                 "diretiva do Vue na seção devolvida por JSON"
+  end
+
+  # B4 (T30): o combobox cria categoria pelo editor. O nome digitado, o rótulo "Criar categoria “…”" e os nomes
+  # da lista são montados no navegador, fora do HTML do servidor: aqui se confere que o template do combobox só
+  # os recebe por v-text (sem {{ }} nem v-html). A prova com {{ 1+1 }} e <b> no navegador está no relatório.
+  test "B4: o combobox de categoria mostra os nomes e a opção de criar só por v-text" do
+    sign_in @author
+
+    get new_prompt_path
+
+    assert_response :success
+    root = editor_root
+    combobox = root.at_css(".category-combobox")
+    assert combobox, "combobox de categoria não encontrado"
+    assert_includes root["data-categories"], payload("categoria")
+    assert_empty combobox.xpath(".//text()").map(&:content).grep(/\{\{/), "{{ }} no template do combobox"
+    assert_empty combobox.css("[v-html]").map { |element| element_label(element) }, "v-html no combobox"
+    assert_equal %w[category.name createCategoryLabel], combobox.css("li span").map { |span| span["v-text"] }
+  end
+
+  # B4 (T31): o modal de etiquetas busca e cria etiqueta. O texto buscado, o rótulo "Criar etiqueta “…”" e os nomes
+  # da lista são montados no navegador, fora do HTML do servidor: aqui se confere que o template do modal só os
+  # recebe por v-model e v-text (sem {{ }} nem v-html). A prova com {{ 1+1 }} e <b> no navegador está no relatório.
+  test "B4: o modal de etiquetas mostra a busca, os nomes e a opção de criar só por v-model e v-text" do
+    sign_in @author
+
+    get edit_prompt_path(@prompt)
+
+    assert_response :success
+    root = editor_root
+    modal = root.at_css("[aria-labelledby=tag-modal-title]")
+    assert modal, "modal de etiquetas não encontrado"
+    assert_includes root["data-available-tags"], payload("tag-a")
+    assert_empty modal.xpath(".//text()").map(&:content).grep(/\{\{/), "{{ }} no template do modal de etiquetas"
+    assert_empty modal.css("[v-html]").map { |element| element_label(element) }, "v-html no modal de etiquetas"
+    assert_equal "tagQuery", modal.at_css("input[type=search]")&.[]("v-model")
+    assert_equal %w[tag.name createTagLabel], modal.css(".team-check-label").map { |span| span["v-text"] }
   end
 
   private

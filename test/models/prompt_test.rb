@@ -139,4 +139,47 @@ class PromptTest < ActiveSupport::TestCase
     prompt.pinned_comment = own_comment
     assert prompt.valid?
   end
+
+  # T34: o fixado é um comentário ativo do próprio prompt. Fixar e soltar não contam como edição do prompt.
+  test "T34: comentário removido não pode ser fixado, e fixar ou soltar não muda o updated_at" do
+    creator = User.create!(email: "prompt-test-pin-#{SecureRandom.hex(4)}@example.com", name: "Prompt Test Pin",
+                           role: "user", password: "123456", password_confirmation: "123456")
+    category = Category.create!(name: "Categoria Pin #{SecureRandom.hex(4)}", color: "#123456", creator: creator, updater: creator)
+    prompt = Prompt.create!(title: "Prompt pin", description: "Descricao", content: "Conteudo", category: category,
+                            visibility: "public", is_anonymous: false, creator: creator, updater: creator)
+    comment = Comment.create!(prompt: prompt, content: "Ativo", creator: creator, updater: creator)
+    removed = Comment.create!(prompt: prompt, content: "Removido", creator: creator, updater: creator, deleted_at: Time.current)
+    prompt.update_columns(updated_at: 2.days.ago)
+    updated_at = prompt.reload.updated_at
+
+    assert_not prompt.pin_comment(removed)
+    assert prompt.errors.added?(:pinned_comment, :invalid)
+    assert_nil prompt.reload.pinned_comment_id
+
+    assert prompt.pin_comment(comment), prompt.errors.full_messages.to_sentence
+    assert_equal comment.id, prompt.reload.pinned_comment_id
+    assert_equal updated_at, prompt.updated_at
+
+    assert prompt.pin_comment(nil)
+    assert_nil prompt.reload.pinned_comment_id
+    assert_equal updated_at, prompt.updated_at
+  end
+
+  # B4 (T31): o editor tira o limite de data-max-tags (Prompt::MAX_TAGS), e o servidor continua sendo quem decide.
+  test "B4: o prompt aceita até Prompt::MAX_TAGS etiquetas e recusa a seguinte" do
+    token = SecureRandom.hex(4)
+    creator = User.create!(email: "prompt-test-tags-#{token}@example.com", name: "Prompt Test Tags",
+                           role: "user", password: "123456", password_confirmation: "123456")
+    category = Category.create!(name: "Categoria Tags #{token}", creator: creator, updater: creator)
+    tags = Array.new(Prompt::MAX_TAGS + 1) { |index| Tag.create!(name: "limite-#{token}-#{index}", creator: creator, updater: creator) }
+    prompt = Prompt.new(title: "Prompt com tags", description: "Descricao", content: "Conteudo", category: category,
+                        visibility: "public", is_anonymous: false, creator: creator, updater: creator,
+                        tags: tags.first(Prompt::MAX_TAGS))
+
+    assert prompt.valid?, prompt.errors.full_messages.to_sentence
+
+    prompt.tags = tags
+    assert_not prompt.valid?
+    assert_equal [ "permitem no máximo #{Prompt::MAX_TAGS} associações" ], prompt.errors[:tags]
+  end
 end

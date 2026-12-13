@@ -58,11 +58,16 @@ pt-BR:
         user: Usuário
     errors:
       messages:
+        merge_target_not_found: "“%{name}” não existe: escolha um nome da lista."
+        merge_target_same: Escolha um destino diferente deste.
         record_invalid: 'A validação falhou: %{errors}'
         restrict_dependent_destroy:
           has_many: Não é possível excluir o registro pois existem %{record} dependentes
           has_one: Não é possível excluir o registro pois existe um %{record} dependente
       models:
+        category:
+          restrict_dependent_destroy:
+            has_many: 'Esta categoria tem prompts: escolha a categoria que vai recebê-los.'
         comment:
           attributes:
             creator_id:
@@ -116,6 +121,27 @@ pt-BR:
       tag: Tag
       team: Time
       user: Usuário
+  categories:
+    flashes:
+      create:
+        existing: A categoria “%{name}” já existe.
+        success: Categoria “%{name}” criada.
+      destroy:
+        success: Categoria “%{name}” excluída.
+      merge:
+        success: Categoria “%{name}” excluída. Os prompts dela passaram para “%{target}”.
+      update:
+        success: Categoria renomeada para “%{name}”.
+    index:
+      delete_in_use:
+        one: O prompt desta categoria passa para a categoria de destino, e esta é excluída.
+        other: Os %{count} prompts desta categoria passam para a categoria de destino, e esta é excluída.
+      delete_submit: Excluir categoria
+      delete_unused: Esta categoria não tem prompts e pode ser excluída.
+      empty: Nenhuma categoria cadastrada.
+      merge_submit: Mover os prompts e excluir
+      new_label: Nova categoria
+      target_label: Categoria de destino
   comment_votes:
     flashes:
       create:
@@ -126,6 +152,14 @@ pt-BR:
     flashes:
       create:
         success: Comentário criado com sucesso.
+      destroy:
+        success: Comentário excluído.
+      pin:
+        success: Comentário fixado no topo.
+      unpin:
+        success: Comentário desafixado.
+      update:
+        success: Comentário atualizado.
   common:
     actions: Ação
     back: Voltar
@@ -247,6 +281,7 @@ pt-BR:
   flashes:
     forbidden: Você não tem permissão para fazer isso.
     record_not_found: Registro não encontrado.
+    too_many_creations: Você criou muitos itens em pouco tempo. Espere um minuto e tente de novo.
   layouts:
     header:
       help: Ajuda
@@ -258,6 +293,7 @@ pt-BR:
       edit_profile: Alterar dados
       logout: Sair
       my_menu: Meu menu
+      taxonomies: Categorias e etiquetas
       toggle: Abrir menu do usuário
   prompts:
     actions:
@@ -280,9 +316,23 @@ pt-BR:
         other: "%{count} curtidas"
       next_tag: Mostrar próxima tag
     comment:
+      action_error: Não foi possível concluir a ação no comentário. Recarregue a página e tente de novo.
+      actions:
+        delete: Excluir
+        edit: Editar
+        pin: Fixar
+        save: Salvar
+        unpin: Desafixar
       author_cannot_vote: O autor não pode votar no próprio comentário
+      delete_subtitle: O texto sai da página e não volta; os votos ficam.
       downvote_title: Votar negativamente
+      edit_label: Editar comentário
+      pinned: Fixado
+      prompt_author: Autor do prompt
       remove_vote_title: Remover voto
+      removed: Comentário removido
+      removed_cannot_vote: Comentário removido não recebe votos
+      resource_name: este comentário
       upvote_title: Votar positivamente
       vote_error: Não foi possível registrar o voto.
     comments_section:
@@ -294,7 +344,7 @@ pt-BR:
         hint: Sugira revisões copiando trechos do prompt e marcando em verde adições, amarelo alterações e vermelho remoções.
         removed: Remoção
       save_first: Salve o prompt antes de habilitar comentários e curtidas.
-      single_comment_body: Apague a anterior para poder adicionar um novo comentário
+      single_comment_body: Edite o seu comentário abaixo ou exclua-o para escrever um novo.
       single_comment_title: Você já sugeriu uma melhoria para este prompt
       submit: Comentar
       submit_error: Não foi possível enviar o comentário.
@@ -312,6 +362,8 @@ pt-BR:
       category_action:
         open: Abrir lista de categorias
         remove_and_open: Remover categoria selecionada e abrir lista
+      category_create: Criar categoria “%{name}”
+      category_create_error: Não foi possível criar a categoria.
       category_link_aria: Filtrar prompts da categoria %{category}
       category_placeholder: Buscar categoria...
       comment_prompt: Comentar Prompt
@@ -346,11 +398,15 @@ pt-BR:
           confirm: Confirmar edição
           subtitle: As alterações serão salvas e substituirão a versão atual deste prompt.
           title: Confirmar edição do prompt
+      tag_create: Criar etiqueta “%{name}”
+      tag_create_error: Não foi possível criar a etiqueta.
       tag_modal:
         clear_all: Limpar seleção
         close_aria: Fechar seleção de tags
         conclude: Concluir
-        empty_state: Nenhuma tag cadastrada ainda.
+        empty_state: Nenhuma tag cadastrada ainda. Digite um nome no campo acima para criar a primeira.
+        search_label: Buscar ou criar tag
+        search_placeholder: Buscar tag...
         subtitle: Escolha até %{max_tags} tags para associar a este prompt.
         title: Selecionar tags
       team_modal:
@@ -470,8 +526,7 @@ pt-BR:
         available: Você pode selecionar até %{max_tags} tags
         reached: Limite de %{max_tags} tags atingido
       tag_selection_summary:
-        count: "%{count}/%{max_tags} tag(s) selecionada(s)"
-        none_selected: Nenhuma tag selecionada
+        count: "%{count} de %{max_tags}"
       team_selection_summary:
         count: "%{count} equipe(s) selecionada(s)"
         no_teams_available: Nenhuma equipe disponível
@@ -510,6 +565,41 @@ pt-BR:
       last_word_connector: " e "
       two_words_connector: " e "
       words_connector: ", "
+  tags:
+    flashes:
+      create:
+        existing: A etiqueta “%{name}” já existe.
+        success: Etiqueta “%{name}” criada.
+      destroy:
+        success: Etiqueta “%{name}” excluída.
+      merge:
+        success: Etiqueta “%{name}” excluída. Os prompts dela passaram a usar “%{target}”.
+      update:
+        success: Etiqueta renomeada para “%{name}”.
+    index:
+      delete_in_use:
+        one: A etiqueta sai do prompt em que está. Para pôr outra no lugar dela, escolha a etiqueta de destino.
+        other: A etiqueta sai dos %{count} prompts em que está. Para pôr outra no lugar dela, escolha a etiqueta de destino.
+      delete_submit: Excluir etiqueta
+      delete_unused: Esta etiqueta não está em nenhum prompt e pode ser excluída.
+      empty: Nenhuma etiqueta cadastrada.
+      new_label: Nova etiqueta
+      target_label: Etiqueta de destino (opcional)
+  taxonomies:
+    create: Criar
+    delete: Excluir
+    intro: Qualquer pessoa com login cria categorias e etiquetas no editor de prompt. Aqui, administradores e moderadores renomeiam e excluem. Para juntar duas, como “Educacao” e “Educação”, exclua uma e escolha a outra como destino dos prompts dela.
+    prompts_count:
+      one: 1 prompt
+      other: "%{count} prompts"
+    rename: Renomear
+    rename_label: Novo nome
+    rename_taken_hint: Para juntar as duas, use Excluir nesta linha e escolha a outra como destino.
+    save: Salvar
+    tabs:
+      categories: Categorias
+      tags: Etiquetas
+    title: Categorias e etiquetas
   teams:
     edit:
       back: Voltar ao time
@@ -531,6 +621,15 @@ pt-BR:
       new_button: Criar time
       prompts_count: Prompts vinculados
       title: Times
+    membership:
+      flashes:
+        create:
+          already_member: Você já participa deste time.
+          success: Você entrou no time como membro.
+        destroy:
+          creator_forbidden: 'Quem criou o time não sai dele: o criador é sempre moderador do time.'
+          not_member: Você não participa deste time.
+          success: Você saiu do time.
     memberships:
       available_users_count:
         one: 1 usuário disponível
@@ -566,6 +665,13 @@ pt-BR:
       creator: Criado por
       email_column: Email
       empty_members: Este time ainda não possui membros vinculados.
+      join_button: Entrar no time
+      leave_button: Sair do time
+      leave_modal:
+        close_aria: Fechar a confirmação de saída do time
+        description: Você deixa de ver os prompts compartilhados só com %{team_name} e, se for moderador do time, perde o cargo. Os prompts que você compartilhou com o time continuam com ele; para tirá-los, use Remover visualização na página de cada prompt.
+        subtitle: Você pode voltar quando quiser, como membro.
+        title: Sair do time
       member_column: Usuário
       members_title: Membros do time
       no_permission: Você pode visualizar os membros, mas não gerenciar este time.
@@ -589,10 +695,9 @@ pt-BR:
         creator_badge: Criador do time
         empty_state: Nenhum time cadastrado ainda.
         member_subtitle: Marque os times dos quais você participa. Você entra como membro; o perfil de moderador é dado na página do time, por quem o gerencia.
-        role_column: Perfil no time
         save: Salvar times
-        selected_column: Vinculado
-        subtitle: Escolha os times dos quais este usuário participa e o perfil dele em cada um.
+        selected_column: Participa
+        subtitle: Marque os times dos quais este usuário participa. Quem entra fica como membro; o perfil de moderador é dado na página do time, por quem o gerencia.
         team_column: Time
         title: Times do usuário
       title: Editar usuário

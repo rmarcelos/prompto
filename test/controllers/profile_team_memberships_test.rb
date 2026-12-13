@@ -1,7 +1,7 @@
 require "test_helper"
 
-# S3 (D2): pelo próprio perfil, quem não é admin só entra e sai das equipes como membro. O cargo de
-# moderador é dado na página da equipe (TeamUsersController), por quem a gerencia, ou pelo admin.
+# S3 (D2): pelo perfil, a pessoa só entra e sai das equipes como membro, e desde a T36 o admin também (no perfil de
+# alguém). O cargo de moderador é dado na página da equipe (TeamUsersController), por quem a gerencia ou pelo admin.
 class ProfileTeamMembershipsTest < ActionDispatch::IntegrationTest
   setup do
     token = SecureRandom.hex(4)
@@ -84,11 +84,34 @@ class ProfileTeamMembershipsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-profile-team-modal] input[type=checkbox][name='team_memberships[#{@team.id}][selected]']", 1
     assert_select "[data-profile-team-modal] [name$='[is_group_mod]']", 0
-    assert_select "[data-profile-team-modal] th", text: I18n.t("users.edit.team_modal.role_column"), count: 0
+    assert_select "[data-profile-team-modal] th", text: I18n.t("teams.show.role_column"), count: 0
     assert_select "[data-profile-team-modal]", text: /#{Regexp.escape(I18n.t("users.edit.team_modal.member_subtitle"))}/
   end
 
-  test "admin vê o campo de cargo e define o cargo pelo perfil de outra pessoa" do
+  # T36 (D2): o modal é só "participa ou não". Sem a coluna de cargo, o checkbox não aponta mais para um select (o
+  # data-target-select-id que sobrou da T14) e o script não procura select nenhum. O criador vê o time marcado e
+  # travado; quem é moderador vê o cargo ao lado do nome (sair o faz perder).
+  test "T14: o modal do perfil é só participar, sem select de cargo nem data-target-select-id" do
+    @team.team_users.create!(user: @user, is_group_mod: true)
+    own_team = create_team("Equipe Própria #{SecureRandom.hex(4)}", @user)
+    sign_in @user
+
+    get edit_user_path(@user)
+
+    assert_response :success
+    assert_select "[data-profile-team-modal] thead th", 2
+    assert_select "[data-profile-team-modal] th", text: I18n.t("users.edit.team_modal.selected_column"), count: 1
+    assert_select "[data-profile-team-modal] select", 0
+    assert_select "[data-profile-team-modal] [data-target-select-id]", 0
+    assert_not_includes response.body, "targetSelectId"
+    assert_select "[data-profile-team-modal] tr", text: /#{Regexp.escape(@team.name)}.*#{Regexp.escape(I18n.t("teams.memberships.roles.moderator"))}/m
+    assert_select "[data-profile-team-modal] input[type=checkbox][name='team_memberships[#{own_team.id}][selected]'][checked][disabled]", 1
+  end
+
+  # T36 (D2): pelo perfil de outra pessoa, o admin também só marca de quais times ela participa. Quem entra fica como
+  # membro (false, nunca nulo: T1B) e o cargo de quem já participa não muda, com ou sem o campo forjado. O cargo é dado
+  # na página do time, que o admin gerencia.
+  test "T36: pelo perfil, o admin também só marca participar; o cargo não muda" do
     admin = create_user("admin-#{SecureRandom.hex(4)}", "Admin", "admin")
     @team.team_users.create!(user: @user, is_group_mod: true)
     sign_in admin
@@ -96,8 +119,9 @@ class ProfileTeamMembershipsTest < ActionDispatch::IntegrationTest
     get edit_user_path(@user)
 
     assert_response :success
-    assert_select "[data-profile-team-modal] select[name='team_memberships[#{@team.id}][is_group_mod]']", 1
-    assert_select "[data-profile-team-modal] th", text: I18n.t("users.edit.team_modal.role_column"), count: 1
+    assert_select "[data-profile-team-modal] thead th", 2
+    assert_select "[data-profile-team-modal] [name$='[is_group_mod]']", 0
+    assert_select "[data-profile-team-modal] input[type=checkbox][name='team_memberships[#{@other_team.id}][selected]']", 1
 
     patch team_memberships_user_path(@user), params: memberships(
       @team => { selected: "1", is_group_mod: "0" },
@@ -105,20 +129,13 @@ class ProfileTeamMembershipsTest < ActionDispatch::IntegrationTest
     )
 
     assert_redirected_to edit_user_path(@user)
-    assert_equal false, membership(@user, @team).is_group_mod
-    assert_equal true, membership(@user, @other_team).is_group_mod
-  end
-
-  # T1B: o formulário do admin sempre manda o cargo; sem ele, o vínculo é de membro, e não nulo.
-  test "T1B: admin sem o campo de cargo grava membro (false, não nulo)" do
-    admin = create_user("admin-#{SecureRandom.hex(4)}", "Admin", "admin")
-    @other_team.team_users.create!(user: @user, is_group_mod: true)
-    sign_in admin
+    assert_equal true, membership(@user, @team).is_group_mod
+    assert_equal false, membership(@user, @other_team).is_group_mod
 
     patch team_memberships_user_path(@user), params: memberships(@team => { selected: "1" }, @other_team => { selected: "1" })
 
     assert_redirected_to edit_user_path(@user)
-    assert_equal false, membership(@user, @team).is_group_mod
+    assert_equal true, membership(@user, @team).is_group_mod
     assert_equal false, membership(@user, @other_team).is_group_mod
   end
 

@@ -64,7 +64,8 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       post prompt_comments_path(prompt), params: { comment: { content: "Tentativa de segundo comentário" } }
     end
 
-    assert_redirected_to prompt_path(prompt, anchor: "comments-section")
-    assert_equal I18n.t("activerecord.errors.models.comment.attributes.creator_id.taken"), flash[:error]
+    # T34: a falha pelo HTML devolve a página do prompt com o erro (422), e não mais um redirect.
+    assert_response :unprocessable_entity
+    assert_select ".alert", text: /#{Regexp.escape(I18n.t("activerecord.errors.models.comment.attributes.creator_id.taken"))}/
   end
 end

@@ -21,9 +21,16 @@ class ApplicationController < ActionController::Base
     root_path
   end
 
+  # O JSON recebe só o 404, como o 403 do Authorization#forbidden: um redirect com aviso viraria, para o fetch, a
+  # página inicial, e o aviso apareceria na próxima página que a pessoa abrisse (T33).
   def record_not_found
-    flash[:error] = t("flashes.record_not_found")
-    redirect_to root_path
+    respond_to do |format|
+      format.html do
+        flash[:error] = t("flashes.record_not_found")
+        redirect_to root_path
+      end
+      format.json { head :not_found }
+    end
   end
 
   def safe_return_path(default_path)
@@ -36,7 +43,9 @@ class ApplicationController < ActionController::Base
   end
 
   def paginate_scope(relation, per_page:)
-    current_page = params[:page].to_i
+    # `to_s` antes do `to_i`: `?page[]=2` e `?page[x]=2` chegam como Array e Parameters, que não têm `to_i` e
+    # davam 500. Como texto, viram 0 e caem na 1ª página, como qualquer página inválida (T3A).
+    current_page = params[:page].to_s.to_i
     current_page = 1 if current_page < 1
 
     total_count = relation.count(:all)

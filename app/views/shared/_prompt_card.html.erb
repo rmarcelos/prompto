@@ -8,6 +8,8 @@
 <% has_favorited = prompt.favorite_active_for?(current_user) %>
 <%# B6: texto puro (linhas e "- " nas listas) para copiar e para o resumo. Atributo data-* recebe texto normal, sem j. %>
 <% content_plain_text = prompt_plain_text(prompt.content) %>
+<%# B7 (T33): depois de copiar, o JS registra o uso neste caminho. Vazio para o autor: o uso do próprio prompt não conta. %>
+<% usage_path = policy(prompt).use? ? prompt_usage_path(prompt) : "" %>
 <% author_name = prompt.creator_id == current_user&.id ? t('prompts.card.footer.author_self') : prompt_author_label(prompt, current_user) %>
 <% author_reference = if prompt.is_anonymous?
     author_name
@@ -40,7 +42,7 @@ end %>
                 </h2>
             </div>
 
-            <button type="button" class="btn btn-link p-0 copy-prompt-btn" data-copy-text="<%= content_plain_text %>" aria-label="<%= t('prompts.card.copy.aria') %>">
+            <button type="button" class="btn btn-link p-0 copy-prompt-btn" data-copy-text="<%= content_plain_text %>" data-usage-path="<%= usage_path %>" aria-label="<%= t('prompts.card.copy.aria') %>">
                 <i class="bi bi-copy"></i>
             </button>
             <span class="copy-feedback" aria-live="polite" data-copy-feedback><%= t('prompts.card.copy.feedback') %></span>

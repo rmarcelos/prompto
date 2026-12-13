@@ -1,44 +1,110 @@
+<%# Um comentário da seção. Tudo aqui fica dentro do v-pre da seção (T2A): nada de diretiva do Vue; editar, excluir,
+    fixar e votar são do JS da página (_vue_app), e os formulários com data-async-comment-form vão por JSON.
+    T34: o removido (exclusão lógica) mostra só "Comentário removido" e os votos, que ficam como estavam: sem nome, sem
+    texto, sem ações e sem votar. O fixado (D4) vem primeiro na lista, com o selo. Os botões seguem a CommentPolicy, e o
+    controller confere de novo.
+    T16: o nome de quem comentou vem de comment_author_label (o autor de um prompt anônimo aparece como "Autor do
+    prompt" para os outros). %>
+<% removed = comment.deleted? %>
+<% pinned = comment.id == @prompt.pinned_comment_id %>
+<% comment_policy = policy(comment) %>
 <% current_vote = comment.vote_value_for(current_user) %>
 <% vote_disabled = current_user.blank? || comment.creator_id == current_user.id %>
+<% edit_panel_id = "edit-comment-#{comment.id}" %>
+<% action_form_data = { async_comment_form: true, async_comment_error: t('prompts.comment.action_error') } %>
 
-<div class="comment-item">
+<div class="comment-item<%= ' is-removed' if removed %>" data-comment-id="<%= comment.id %>">
   <div class="comment-vote-rail">
-    <% if current_vote == 1 %>
-      <%= button_to prompt_comment_vote_path(@prompt, comment), method: :delete, class: "comment-vote-button is-active", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.remove_vote_title')) do %>
-        <i class="bi bi-caret-up-fill"></i>
-      <% end %>
+    <% if removed %>
+      <button type="button" class="comment-vote-button" disabled title="<%= t('prompts.comment.removed_cannot_vote') %>"><i class="bi bi-caret-up-fill"></i></button>
+      <div class="comment-score"><%= comment.score %></div>
+      <button type="button" class="comment-vote-button is-downvote" disabled title="<%= t('prompts.comment.removed_cannot_vote') %>"><i class="bi bi-caret-down-fill"></i></button>
     <% else %>
-      <%= button_to prompt_comment_vote_path(@prompt, comment), params: { value: 1 }, method: :post, class: "comment-vote-button #{'is-muted' if current_vote == -1}", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.upvote_title')) do %>
-        <i class="bi bi-caret-up-fill"></i>
+      <% if current_vote == 1 %>
+        <%= button_to prompt_comment_vote_path(@prompt, comment), method: :delete, class: "comment-vote-button is-active", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.remove_vote_title')) do %>
+          <i class="bi bi-caret-up-fill"></i>
+        <% end %>
+      <% else %>
+        <%= button_to prompt_comment_vote_path(@prompt, comment), params: { value: 1 }, method: :post, class: "comment-vote-button #{'is-muted' if current_vote == -1}", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.upvote_title')) do %>
+          <i class="bi bi-caret-up-fill"></i>
+        <% end %>
       <% end %>
-    <% end %>
 
-    <div class="comment-score"><%= comment.score %></div>
+      <div class="comment-score"><%= comment.score %></div>
 
-    <% if current_vote == -1 %>
-      <%= button_to prompt_comment_vote_path(@prompt, comment), method: :delete, class: "comment-vote-button is-active is-downvote", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.remove_vote_title')) do %>
-        <i class="bi bi-caret-down-fill"></i>
-      <% end %>
-    <% else %>
-      <%= button_to prompt_comment_vote_path(@prompt, comment), params: { value: -1 }, method: :post, class: "comment-vote-button is-downvote #{'is-muted' if current_vote == 1}", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.downvote_title')) do %>
-        <i class="bi bi-caret-down-fill"></i>
+      <% if current_vote == -1 %>
+        <%= button_to prompt_comment_vote_path(@prompt, comment), method: :delete, class: "comment-vote-button is-active is-downvote", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.remove_vote_title')) do %>
+          <i class="bi bi-caret-down-fill"></i>
+        <% end %>
+      <% else %>
+        <%= button_to prompt_comment_vote_path(@prompt, comment), params: { value: -1 }, method: :post, class: "comment-vote-button is-downvote #{'is-muted' if current_vote == 1}", form: { class: "comment-vote-form", data: { async_comment_vote_form: true } }, disabled: vote_disabled, title: (vote_disabled ? t('prompts.comment.author_cannot_vote') : t('prompts.comment.downvote_title')) do %>
+          <i class="bi bi-caret-down-fill"></i>
+        <% end %>
       <% end %>
     <% end %>
   </div>
 
   <div class="comment-body">
-    <div class="d-flex gap-3">
-      <div class="avatar-circle comment-avatar"><%= comment.creator.name.to_s.first&.upcase || 'U' %></div>
-      <div class="flex-grow-1">
-        <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-          <div>
-            <div class="fw-semibold"><%= comment.creator.name %></div>
-            <div class="comment-meta"><%= l(comment.created_at, format: :short) %></div>
-          </div>
-        </div>
-
-        <div class="comment-content mb-0"><%= render_comment_rich_text(comment.content) %></div>
+    <% if removed %>
+      <div class="d-flex gap-3 align-items-center">
+        <div class="avatar-circle comment-avatar comment-avatar--removed" aria-hidden="true"><i class="bi bi-chat-square"></i></div>
+        <p class="comment-removed mb-0"><%= t('prompts.comment.removed') %></p>
       </div>
-    </div>
+    <% else %>
+      <% author_label = comment_author_label(comment, current_user) %>
+      <div class="d-flex gap-3">
+        <div class="avatar-circle comment-avatar"><%= author_label.first&.upcase || 'U' %></div>
+        <div class="flex-grow-1 comment-main">
+          <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+            <div>
+              <div class="fw-semibold"><%= author_label %></div>
+              <div class="comment-meta"><%= l(comment.created_at, format: :short) %></div>
+            </div>
+            <% if pinned %>
+              <span class="comment-pinned-badge"><i class="bi bi-pin-angle-fill" aria-hidden="true"></i> <%= t('prompts.comment.pinned') %></span>
+            <% end %>
+          </div>
+
+          <div class="comment-content mb-0"><%= render_comment_rich_text(comment.content) %></div>
+
+          <% if comment_policy.update? %>
+            <div id="<%= edit_panel_id %>" class="comment-edit" hidden>
+              <%= form_with model: [@prompt, comment], data: action_form_data do |form| %>
+                <%= render "prompts/comment_editor", form: form %>
+                <div class="comment-edit-actions">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-comment-edit-toggle="<%= edit_panel_id %>"><%= t('common.cancel') %></button>
+                  <%= form.button t('prompts.comment.actions.save'), class: "btn btn-sm submit-outline-btn" %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+
+          <% if comment_policy.update? || comment_policy.destroy? || comment_policy.pin? || (pinned && comment_policy.unpin?) %>
+            <div class="comment-actions">
+              <% if comment_policy.update? %>
+                <button type="button" class="comment-action-button" data-comment-edit-toggle="<%= edit_panel_id %>" aria-controls="<%= edit_panel_id %>" aria-expanded="false"><%= t('prompts.comment.actions.edit') %></button>
+              <% end %>
+              <% if pinned && comment_policy.unpin? %>
+                <%= button_to t('prompts.comment.actions.unpin'), pin_prompt_comment_path(@prompt, comment), method: :delete, class: "comment-action-button", form: { class: "comment-action-form", data: action_form_data } %>
+              <% elsif comment_policy.pin? %>
+                <%= button_to t('prompts.comment.actions.pin'), pin_prompt_comment_path(@prompt, comment), method: :patch, class: "comment-action-button", form: { class: "comment-action-form", data: action_form_data } %>
+              <% end %>
+              <% if comment_policy.destroy? %>
+                <%= render partial: 'shared/delete_confirmation_modal', locals: {
+                  trigger_label: t('prompts.comment.actions.delete'),
+                  trigger_class: 'comment-action-button comment-action-button--danger',
+                  modal_id: "delete-comment-#{comment.id}",
+                  delete_url: prompt_comment_path(@prompt, comment),
+                  resource_name: t('prompts.comment.resource_name'),
+                  subtitle: t('prompts.comment.delete_subtitle'),
+                  confirm_label: t('prompts.comment.actions.delete'),
+                  form_data: action_form_data
+                } %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   </div>
 </div>

@@ -62,13 +62,14 @@ class UserProfileStatsTest < ActionDispatch::IntegrationTest
   end
 
   # Curtidas e usos pelos modelos de verdade, para o counter cache preencher favorites_count e uses_count.
+  # Os usos vêm de pessoas diferentes: cada pessoa conta 1 uso por prompt por dia (T33).
   def create_prompt(title, favorites: 0, uses: 0, visibility: "public", teams: [])
     prompt = Prompt.create!(title: "#{title} T28", description: "Descricao", content: "Conteudo", category: @category,
                             visibility: visibility, is_anonymous: false, creator: @author, updater: @author,
                             selected_team_ids_for_validation: teams.map(&:id))
     teams.each { |team| prompt.prompt_teams.create!(team: team, creator: @author) }
     @fans.first(favorites).each { |fan| Favorite.create!(user: fan, prompt: prompt) }
-    uses.times { PromptUsage.create!(user: @visitor, prompt: prompt) }
+    @fans.first(uses).each { |fan| PromptUsage.create!(user: fan, prompt: prompt) }
     prompt
   end
 end

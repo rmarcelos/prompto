@@ -7,7 +7,10 @@
 <% end %>
 
 <% section_title = t('users.show.personal_collection', name: @user.name) %>
-<% section_count = @prompt_scope == 'commented' ? @visible_comments.size : @visible_prompts.size %>
+<%# B17: o total da aba inteira, não só da página aberta. %>
+<% section_count = @profile_list_pagination[:total_count] %>
+<%# Só a aba e os filtros do perfil seguem nos links de página, nenhum outro parâmetro da URL. %>
+<% pagination_params = request.query_parameters.slice('scope', 'query', 'search_in', 'category_id') %>
 <%
     empty_title, empty_message = case @prompt_scope
     when 'favorited'
@@ -47,12 +50,16 @@
 
         <%= render 'prompt_filters' %>
 
-        <% if @prompt_scope == 'commented' && @visible_comments.any? %>
-            <%= render 'comments_section', comments: @visible_comments %>
-        <% elsif @visible_prompts.any? %>
-            <div class="row g-4">
-                <%= render partial: 'shared/prompt_card', collection: @visible_prompts, as: :prompt, locals: { favorite_toggle_enabled: true, favorite_return_to: @favorite_return_to } %>
-            </div>
+        <% if section_count.positive? %>
+            <%= render 'shared/pagination', pagination: @profile_list_pagination, base_params: pagination_params %>
+
+            <% if @prompt_scope == 'commented' %>
+                <%= render 'comments_section', comments: @visible_comments %>
+            <% else %>
+                <div class="row g-4">
+                    <%= render partial: 'shared/prompt_card', collection: @visible_prompts, as: :prompt, locals: { favorite_toggle_enabled: true, favorite_return_to: @favorite_return_to } %>
+                </div>
+            <% end %>
         <% else %>
             <div class="empty-state p-5 text-center">
                 <h3 class="h5 mb-2"><%= empty_title %></h3>

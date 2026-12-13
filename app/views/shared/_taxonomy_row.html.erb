@@ -1,0 +1,53 @@
+<%# locals: (record:, datalist_id:, delete_text:, delete_submit:, target_label: nil, target_required: false) -%>
+<%# T32 (D3): uma linha da página "Categorias e etiquetas": o nome, a contagem de prompts e os painéis Renomear e
+    Excluir, que abrem na própria linha pelo collapse do Bootstrap (sem JS próprio), um de cada vez. Excluir é o
+    segundo passo: o painel explica o que acontece com os prompts e, com target_label, pede o destino (mesclagem),
+    escolhido da lista de nomes da página (datalist_id). Depois de uma falha (422), o painel da ação que falhou volta
+    aberto, com o que foi digitado e o erro. O nome sai só escapado pelo ERB: a página não usa o Vue (T2A). %>
+<% failed_action = action_name if record == @record %>
+<% row_id = dom_id(record) %>
+<% rename_id = dom_id(record, :rename) %>
+<% delete_id = dom_id(record, :delete) %>
+<li class="list-group-item py-3" id="<%= row_id %>">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="fw-semibold text-break me-auto"><%= record.name %></span>
+    <span class="small text-body-secondary text-nowrap"><%= t('taxonomies.prompts_count', count: record.prompts_count) %></span>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-outline-dark" data-bs-toggle="collapse" data-bs-target="#<%= rename_id %>"
+              aria-controls="<%= rename_id %>" aria-expanded="<%= failed_action == 'update' %>">
+        <%= t('taxonomies.rename') %>
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#<%= delete_id %>"
+              aria-controls="<%= delete_id %>" aria-expanded="<%= failed_action == 'destroy' %>">
+        <%= t('taxonomies.delete') %>
+      </button>
+    </div>
+  </div>
+
+  <div class="<%= class_names('collapse', show: failed_action == 'update') %>" id="<%= rename_id %>" data-bs-parent="#<%= row_id %>">
+    <div class="border-top mt-3 pt-3">
+      <%= render 'shared/taxonomy_name_form', record: (failed_action == 'update' ? @record : record),
+                                              label: t('taxonomies.rename_label'), submit: t('taxonomies.save') %>
+    </div>
+  </div>
+
+  <div class="<%= class_names('collapse', show: failed_action == 'destroy') %>" id="<%= delete_id %>" data-bs-parent="#<%= row_id %>">
+    <%= form_with url: polymorphic_path(record), method: :delete, class: 'border-top mt-3 pt-3' do |form| %>
+      <p class="mb-2"><%= delete_text %></p>
+
+      <% if target_label %>
+        <% target_id = dom_id(record, :target_name) %>
+        <%= form.label :target_name, target_label, for: target_id, class: 'form-label' %>
+        <%= form.text_field :target_name, id: target_id, list: datalist_id, required: target_required, autocomplete: 'off',
+                                          value: (@target_name if failed_action == 'destroy'),
+                                          autofocus: failed_action == 'destroy', class: 'form-control mb-2' %>
+      <% end %>
+
+      <% if failed_action == 'destroy' %>
+        <div class="alert alert-danger py-2" role="alert"><%= @record.errors.full_messages.to_sentence %></div>
+      <% end %>
+
+      <%= form.submit delete_submit, class: 'btn btn-sm btn-danger' %>
+    <% end %>
+  </div>
+</li>

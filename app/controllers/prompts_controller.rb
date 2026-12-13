@@ -1,4 +1,6 @@
 class PromptsController < ApplicationController
+    include PromptPage
+
     PROMPTS_INDEX_PER_PAGE = 10
 
     before_action :require_user, only: [ :index, :show, :new, :create, :edit, :update, :destroy ]
@@ -104,11 +106,7 @@ class PromptsController < ApplicationController
         redirect_to prompt_path(@prompt), flash: { error: message }
     end
 
-    def set_categories
-        @categories = Category.alphabetical
-    end
-
-    # Sem pinned_comment_id (S8): fixar comentário volta na T34, com endpoint próprio.
+    # Sem pinned_comment_id (S8): o comentário fixado tem endpoint próprio (CommentsController#pin, T34).
     def prompt_params
         params.require(:prompt).permit(:title, :description, :content, :category_id, :is_anonymous, :visibility,
                                        team_ids: [], tag_ids: []) # has_many criou esse método auxliar teams_ids[]
@@ -154,46 +152,6 @@ class PromptsController < ApplicationController
     rescue ActiveRecord::RecordInvalid => e
         @prompt.errors.add(:teams, e.record.errors.full_messages.to_sentence) if e.record != @prompt
         false
-    end
-
-    def set_prompt_permissions
-        prompt = @prompt || Prompt.new
-        prompt_policy = policy(prompt)
-
-        @can_edit_fields = prompt.new_record? || prompt_policy.update?
-        @is_prompt_author = @can_edit_fields
-        @can_destroy_prompt = prompt.persisted? && prompt_policy.destroy?
-    end
-
-    def set_comments_context
-        prompt = @prompt || Prompt.new
-
-        if prompt.persisted?
-            @comments = prompt.comments.includes(:creator, :comment_votes).most_voted_first
-            @existing_comment = @comments.find { |comment| comment.creator_id == current_user&.id }
-            @comment = Comment.new(prompt: prompt)
-        else
-            @comments = []
-            @existing_comment = nil
-            @comment = Comment.new
-        end
-    end
-
-    def set_available_teams
-        @available_teams = current_user.teams.order(:name)
-    end
-
-    def set_available_tags
-        @available_tags = Tag.alphabetical
-    end
-
-    def set_favorite_state
-        @can_toggle_favorite = @prompt.persisted? && policy(@prompt).favorite?
-        @has_favorited = @prompt.persisted? && @prompt.favorite_active_for?(current_user)
-    end
-
-    def set_prompt_team_shares
-        @prompt_team_shares = @prompt.prompt_teams.includes(:team).references(:team).order("teams.name")
     end
 
     def apply_prompt_order(relation)
