@@ -18,13 +18,14 @@ class UserPolicyTest < PolicyTestCase
   end
 
   test "ações sobre um perfil" do
-    # change_team_role? (S3, D2): pelo perfil, só o admin escolhe o cargo nas equipes; o dono entra e sai como membro.
-    assert_permissions %i[show? edit? update? team_memberships? change_team_role? avatar? destroy_avatar? destroy? change_role? view_activity?],
-      visitante:      [ false, false, false, false, false, false, false, false, false, false ],
-      comum:          [ true,  false, false, false, false, false, false, false, false, false ],
-      moderador:      [ true,  false, false, false, false, false, false, false, false, false ],
-      admin:          [ true,  true,  true,  true,  true,  false, false, true,  true,  true  ],
-      dono_do_perfil: [ true,  true,  true,  true,  false, true,  true,  false, false, true  ] do |role|
+    # team_memberships? (S3, D2, T36): pelo perfil, o dono e o admin só marcam de quais equipes a pessoa participa; o
+    # cargo de moderador é dado na página da equipe.
+    assert_permissions %i[show? edit? update? team_memberships? avatar? destroy_avatar? destroy? change_role? view_activity?],
+      visitante:      [ false, false, false, false, false, false, false, false, false ],
+      comum:          [ true,  false, false, false, false, false, false, false, false ],
+      moderador:      [ true,  false, false, false, false, false, false, false, false ],
+      admin:          [ true,  true,  true,  true,  false, false, true,  true,  true  ],
+      dono_do_perfil: [ true,  true,  true,  true,  true,  true,  false, false, true  ] do |role|
       UserPolicy.new(actor(role), @profile)
     end
   end
@@ -98,8 +99,8 @@ class UserPolicyTest < PolicyTestCase
   test "admin no próprio perfil também troca o avatar" do
     admin = actor(:admin)
 
-    assert_permissions %i[update? avatar? destroy_avatar? change_role? change_team_role? view_activity?],
-      admin: [ true, true, true, true, true, true ] do
+    assert_permissions %i[update? avatar? destroy_avatar? change_role? view_activity?],
+      admin: [ true, true, true, true, true ] do
       UserPolicy.new(admin, admin)
     end
   end

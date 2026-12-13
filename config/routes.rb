@@ -18,6 +18,8 @@ Rails.application.routes.draw do
   # nested resources → each team_users belongs to a team: teams/3/team_users/12
   resources :teams do
     resources :team_users, only: [:create, :update, :destroy], param: :user_id
+    # T36 (D2): a própria pessoa entra (POST, sempre como membro) e sai (DELETE) do time pela página dele.
+    resource :membership, only: %i[create destroy], controller: "team_memberships"
   end
 
   # A Ajuda (/help) não passa pelas rotas: é o site estático de docs/, copiado para public/help na

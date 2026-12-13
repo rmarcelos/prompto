@@ -621,6 +621,15 @@ en:
       new_button: Create team
       prompts_count: Shared prompts
       title: Teams
+    membership:
+      flashes:
+        create:
+          already_member: You are already in this team.
+          success: You joined the team as a member.
+        destroy:
+          creator_forbidden: 'The team creator cannot leave it: the creator is always a team moderator.'
+          not_member: You are not in this team.
+          success: You left the team.
     memberships:
       available_users_count:
         one: 1 user available
@@ -656,6 +665,13 @@ en:
       creator: Created by
       email_column: Email
       empty_members: This team has no linked members yet.
+      join_button: Join team
+      leave_button: Leave team
+      leave_modal:
+        close_aria: Close the leave team confirmation
+        description: You will no longer see the prompts shared only with %{team_name} and, if you are a team moderator, you lose that role. The prompts you shared with the team stay with it; to remove them, use Remove visibility on each prompt page.
+        subtitle: You can join again at any time, as a member.
+        title: Leave team
       member_column: User
       members_title: Team members
       no_permission: You can view the members, but not manage this team.
@@ -679,10 +695,9 @@ en:
         creator_badge: Team creator
         empty_state: There are no teams yet.
         member_subtitle: Check the teams you belong to. You join as a member; the moderator profile is granted on the team page by whoever manages it.
-        role_column: Team profile
         save: Save teams
-        selected_column: Linked
-        subtitle: Choose which teams this user belongs to and define the profile inside each one.
+        selected_column: Joined
+        subtitle: Check the teams this user belongs to. New members join as members; the moderator profile is granted on the team page by whoever manages it.
         team_column: Team
         title: User teams
       title: Edit user

@@ -87,8 +87,7 @@ class UsersController < ApplicationController
       Users::TeamMembershipSync.new(
         user: @user,
         teams: @available_teams,
-        memberships: permitted_team_membership_params,
-        assign_roles: policy(@user).change_team_role?
+        memberships: permitted_team_membership_params
       ).call
     end
 
@@ -312,8 +311,9 @@ class UsersController < ApplicationController
     @user_team_memberships_by_team_id = @user.team_users.index_by(&:team_id)
   end
 
+  # Só o "participa" de cada equipe (D2, T36): o cargo não vem do perfil, nem para o admin.
   def permitted_team_membership_params
-    permitted_filters = @available_teams.map { |team| { team.id.to_s => [ :selected, :is_group_mod ] } }
+    permitted_filters = @available_teams.map { |team| { team.id.to_s => [ :selected ] } }
 
     params.fetch(:team_memberships, ActionController::Parameters.new).permit(*permitted_filters).to_h
   end

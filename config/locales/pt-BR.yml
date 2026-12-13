@@ -621,6 +621,15 @@ pt-BR:
       new_button: Criar time
       prompts_count: Prompts vinculados
       title: Times
+    membership:
+      flashes:
+        create:
+          already_member: Você já participa deste time.
+          success: Você entrou no time como membro.
+        destroy:
+          creator_forbidden: 'Quem criou o time não sai dele: o criador é sempre moderador do time.'
+          not_member: Você não participa deste time.
+          success: Você saiu do time.
     memberships:
       available_users_count:
         one: 1 usuário disponível
@@ -656,6 +665,13 @@ pt-BR:
       creator: Criado por
       email_column: Email
       empty_members: Este time ainda não possui membros vinculados.
+      join_button: Entrar no time
+      leave_button: Sair do time
+      leave_modal:
+        close_aria: Fechar a confirmação de saída do time
+        description: Você deixa de ver os prompts compartilhados só com %{team_name} e, se for moderador do time, perde o cargo. Os prompts que você compartilhou com o time continuam com ele; para tirá-los, use Remover visualização na página de cada prompt.
+        subtitle: Você pode voltar quando quiser, como membro.
+        title: Sair do time
       member_column: Usuário
       members_title: Membros do time
       no_permission: Você pode visualizar os membros, mas não gerenciar este time.
@@ -679,10 +695,9 @@ pt-BR:
         creator_badge: Criador do time
         empty_state: Nenhum time cadastrado ainda.
         member_subtitle: Marque os times dos quais você participa. Você entra como membro; o perfil de moderador é dado na página do time, por quem o gerencia.
-        role_column: Perfil no time
         save: Salvar times
-        selected_column: Vinculado
-        subtitle: Escolha os times dos quais este usuário participa e o perfil dele em cada um.
+        selected_column: Participa
+        subtitle: Marque os times dos quais este usuário participa. Quem entra fica como membro; o perfil de moderador é dado na página do time, por quem o gerencia.
         team_column: Time
         title: Times do usuário
       title: Editar usuário

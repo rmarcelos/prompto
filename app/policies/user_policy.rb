@@ -6,15 +6,14 @@ class UserPolicy < ApplicationPolicy
   # O usuário system (dono do conteúdo de contas excluídas) não é editável por ninguém: quem trocasse
   # a senha dele entraria numa conta com todo esse conteúdo.
   def update? = !record.system_user? && (admin? || owner?)
+
+  # S3 (D2, T36): pelo perfil, o dono e o admin só marcam de quais equipes a pessoa participa (entra como membro). O
+  # cargo de moderador é dado na página da equipe, por quem a gerencia.
   def team_memberships? = update?
 
   # S13: no próprio perfil (inclusive o do admin), trocar o e-mail ou a senha pede a senha atual.
   # Admin editando outra pessoa não precisa.
   def require_current_password? = owner?
-
-  # S3 (D2): pelo perfil, o dono só entra e sai das equipes como membro. O cargo (moderador) é dado na
-  # página da equipe, por quem a gerencia; pelo perfil, só o admin escolhe.
-  def change_team_role? = admin?
 
   # Excluir: só admin, nunca a si mesmo, o usuário system (dono do conteúdo de contas excluídas)
   # ou o último admin.

@@ -48,6 +48,36 @@ class TeamPagesButtonsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # T36 (D2): quem não participa vê "Entrar no time"; quem participa vê "Sair do time", com confirmação. O criador não
+  # vê nenhum dos dois: ele não sai (T1B). Os botões são só para a própria pessoa: não há campo de cargo nem de usuário.
+  test "T36: Entrar no time para quem não participa e Sair do time para quem participa, menos o criador" do
+    co_manager = create_user("user", "co-gestor")
+    @team.team_users.create!(user: co_manager, is_group_mod: true)
+    join_form = "form.button_to[action='#{team_membership_path(@team)}']"
+    leave_trigger = "[data-delete-modal-open='leave-team-#{@team.id}']"
+
+    # rótulo => [quem vê, vê "Entrar no time", vê "Sair do time"]
+    {
+      "de fora" => [ create_user("user", "de-fora"), true, false ],
+      "membro" => [ @member, false, true ],
+      "moderador global" => [ create_user("moderator", "moderador"), true, false ],
+      "moderador do time" => [ co_manager, false, true ],
+      "criador" => [ @manager, false, false ],
+      "admin" => [ create_user("admin", "admin"), true, false ]
+    }.each do |label, (viewer, can_join, can_leave)|
+      sign_in viewer
+      get team_path(@team)
+
+      assert_response :success, label
+      assert_select "#{join_form} button", { text: I18n.t("teams.show.join_button"), count: can_join ? 1 : 0 }, "#{label}: Entrar"
+      assert_select "#{join_form} input[name$='[is_group_mod]'], #{join_form} input[name$='[user_id]']", { count: 0 }, label
+      assert_select leave_trigger, { text: I18n.t("teams.show.leave_button"), count: can_leave ? 1 : 0 }, "#{label}: Sair"
+      assert_select "form[action='#{team_membership_path(@team)}'] input[name='_method'][value='delete']",
+                    { count: can_leave ? 1 : 0 }, "#{label}: confirmação de Sair"
+      sign_out viewer
+    end
+  end
+
   test "B13: em /teams, todos veem Criar time; Editar e Excluir só para quem gerencia a equipe" do
     viewers.each do |label, (viewer, manages)|
       sign_in viewer

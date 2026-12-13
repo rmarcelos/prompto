@@ -7,13 +7,13 @@ class PromptTeamsController < ApplicationController
   def destroy
     if @prompt.visibility == 'team' && @prompt.prompt_teams.count <= 1
       flash[:error] = t('prompts.team_shares.flashes.destroy.last_team_forbidden')
-      redirect_to prompt_path(@prompt)
+      redirect_to prompt_path(@prompt), status: :see_other
       return
     end
 
     @prompt_team.destroy
     flash[:success] = t('prompts.team_shares.flashes.destroy.success')
-    redirect_to prompt_path(@prompt)
+    redirect_to prompt_path(@prompt), status: :see_other
   end
 
   private
@@ -28,6 +28,6 @@ class PromptTeamsController < ApplicationController
   end
 
   def forbidden_redirect
-    redirect_to prompt_path(@prompt), flash: { error: t("prompts.team_shares.flashes.destroy.forbidden") }
+    redirect_to prompt_path(@prompt), status: :see_other, flash: { error: t("prompts.team_shares.flashes.destroy.forbidden") }
   end
 end

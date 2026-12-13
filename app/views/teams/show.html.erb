@@ -225,8 +225,26 @@
       <p class="text-muted mb-0"><%= t('teams.show.prompts_count') %>: <%= @team.prompt_teams.count %></p>
     </div>
 
-    <div class="d-inline-flex gap-2">
+    <div class="d-inline-flex flex-wrap gap-2">
       <%= link_to t('common.back'), teams_path, class: 'btn btn-outline-dark team-action-button team-neutral-action-button' %>
+      <%# T36 (D2): entrar e sair são só da própria pessoa. Entra como membro; o criador não sai (T1B). %>
+      <% if @can_join_team %>
+        <%= button_to t('teams.show.join_button'), team_membership_path(@team), class: 'btn btn-dark' %>
+      <% elsif @can_leave_team %>
+        <%= render partial: 'shared/delete_confirmation_modal', locals: {
+          trigger_label: t('teams.show.leave_button'),
+          trigger_class: 'btn btn-outline-dark team-action-button team-neutral-action-button',
+          modal_id: "leave-team-#{@team.id}",
+          delete_url: team_membership_path(@team),
+          title: t('teams.show.leave_modal.title'),
+          subtitle: t('teams.show.leave_modal.subtitle'),
+          close_aria: t('teams.show.leave_modal.close_aria'),
+          description: t('teams.show.leave_modal.description', team_name: team_display_name),
+          confirm_label: t('teams.show.leave_button'),
+          confirm_class: 'btn btn-outline-danger',
+          cancel_class: 'btn btn-outline-secondary'
+        } %>
+      <% end %>
       <% if @can_manage_team %>
         <%= render partial: 'shared/delete_confirmation_modal', locals: {
           trigger_label: t('common.delete'),

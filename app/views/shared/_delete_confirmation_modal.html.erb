@@ -7,6 +7,7 @@
 <% cancel_label = local_assigns.fetch(:cancel_label, t('common.cancel')) %>
 <% title = local_assigns.fetch(:title, t('shared.delete_confirmation_modal.title')) %>
 <% subtitle = local_assigns.fetch(:subtitle, t('shared.delete_confirmation_modal.subtitle')) %>
+<% close_aria = local_assigns.fetch(:close_aria, t('shared.delete_confirmation_modal.close_aria')) %>
 <% description = local_assigns.fetch(:description, t('shared.delete_confirmation_modal.description', resource_name: resource_name)) %>
 <% password_required = local_assigns.fetch(:password_required, false) %>
 <% password_label = local_assigns.fetch(:password_label, t('shared.delete_confirmation_modal.password_label')) %>
@@ -93,7 +94,7 @@
   modal_id: modal_id,
   title: title,
   subtitle: subtitle,
-  close_aria: t('shared.delete_confirmation_modal.close_aria'),
+  close_aria: close_aria,
   delete_controlled: true,
   close_data_attribute_value: modal_id,
   content: delete_confirmation_content

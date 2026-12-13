@@ -42,6 +42,26 @@ class TeamPolicyTest < PolicyTestCase
     end
   end
 
+  # T36 (D2): quem não participa entra no time (sempre como membro); quem participa sai, menos o criador, que é sempre o
+  # moderador do time (T1B). O admin também entra e sai como qualquer pessoa: gerenciar não depende de participar.
+  test "T36: entrar e sair do time" do
+    co_manager = create_user("user", "co-gestor")
+    @team.team_users.create!(user: co_manager, is_group_mod: true)
+    add_actor(:moderador_do_time, co_manager)
+
+    assert_permissions %i[join? leave?],
+      visitante:         [ false, false ],
+      comum:             [ true,  false ],
+      moderador:         [ true,  false ],
+      admin:             [ true,  false ],
+      membro:            [ false, true  ],
+      moderador_do_time: [ false, true  ],
+      gestor:            [ false, false ],
+      gestor_de_outra:   [ true,  false ] do |role|
+      TeamPolicy.new(actor(role), @team)
+    end
+  end
+
   # Moderador (papel global) não gerencia equipes: gestor é o admin ou quem tem is_group_mod na equipe.
   test "gerenciar a equipe: só o gestor dela e o admin" do
     assert_permissions %i[manage? edit? update? destroy? manage_members?],

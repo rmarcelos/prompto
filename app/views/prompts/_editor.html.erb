@@ -276,10 +276,14 @@
                         <% end %>
                     </div>
 
+                    <%# O autor muda as equipes dele no modal ("Selecionar equipes") e salva. O modal só lista as equipes de que ele
+                        participa: nas outras (uma de que saiu), o "Remover" daqui é o caminho do autor (T36, item da T1B). Quem
+                        gerencia a equipe sem ser o autor também remove por aqui. A regra é a do servidor (PromptTeamPolicy#destroy?). %>
+                    <% modal_team_ids = (@available_teams || []).map(&:id) %>
                     <div class="prompt-team-shares-list" v-pre>
                         <% @prompt_team_shares.each do |prompt_team| %>
-                            <%# O autor remove equipes desmarcando no modal de equipes e salvando; o botão aqui é de quem gerencia a equipe sem ser o autor. %>
-                            <% removable_by_current_user = !@can_edit_fields && policy(prompt_team).destroy? %>
+                            <% outside_team_modal = !@can_edit_fields || modal_team_ids.exclude?(prompt_team.team_id) %>
+                            <% removable_by_current_user = outside_team_modal && policy(prompt_team).destroy? %>
                             <% last_team_share = @prompt_team_shares.size == 1 %>
 
                             <div class="prompt-team-share-item">
