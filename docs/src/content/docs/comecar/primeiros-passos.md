@@ -39,6 +39,8 @@ Em **Prompts** aparecem os prompts que você pode ver: os públicos, os seus e o
 
 Para copiar o texto de um prompt, use o ícone de copiar no card da lista ou o botão **Copiar** na página do prompt. O texto vai para a área de transferência; depois, é só colar na ferramenta de IA que você usa.
 
+Copiar conta como um **uso** do prompt. Os usos aparecem no perfil do autor (**Usos totais**) e no ranking **Mais usados**. Conta no máximo um uso por pessoa em cada prompt por dia: copiar de novo no mesmo dia não soma, para o número mostrar quantas pessoas usam o prompt, e não quantos cliques ele recebeu. Copiar o próprio prompt não conta.
+
 Se você mudar o texto, salve a sua versão como um novo prompt ou use os [comentários](/help/prompts/comentarios/) para sugerir a melhoria ao autor.
 
 ## Curtir
@@ -50,6 +52,8 @@ Curta com responsabilidade: quando o prompt for claro e aplicável. Para apontar
 ## Ranking de usuários
 
 Na página **Prompts**, o **Ranking de usuários** mostra as 3 pessoas que mais se destacam no período escolhido (**Semanal**, **Mensal** ou **Geral**), por um destes indicadores: **Mais curtidos**, **Mais usados**, **Mais criados** e **Mais melhorias**.
+
+Em **Mais usados**, a pontuação é a soma dos [usos](#usar-um-prompt) que os prompts da pessoa receberam no período: no máximo um por pessoa em cada prompt por dia, sem contar as cópias que o autor faz dos próprios prompts.
 
 Prompts publicados anonimamente não contam no ranking.
 

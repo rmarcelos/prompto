@@ -21,9 +21,16 @@ class ApplicationController < ActionController::Base
     root_path
   end
 
+  # O JSON recebe só o 404, como o 403 do Authorization#forbidden: um redirect com aviso viraria, para o fetch, a
+  # página inicial, e o aviso apareceria na próxima página que a pessoa abrisse (T33).
   def record_not_found
-    flash[:error] = t("flashes.record_not_found")
-    redirect_to root_path
+    respond_to do |format|
+      format.html do
+        flash[:error] = t("flashes.record_not_found")
+        redirect_to root_path
+      end
+      format.json { head :not_found }
+    end
   end
 
   def safe_return_path(default_path)

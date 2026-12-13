@@ -13,7 +13,8 @@ class Prompt < ApplicationRecord
     has_many :comments, dependent: :destroy
     has_many :favorites, dependent: :destroy
     has_many :prompt_teams, dependent: :destroy
-    has_many :prompt_usages, dependent: :destroy
+    # Os usos saem num DELETE só: não têm callback, e o uses_count vai embora com o prompt (T33).
+    has_many :prompt_usages, dependent: :delete_all
 
     belongs_to :category
 

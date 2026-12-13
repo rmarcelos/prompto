@@ -15,6 +15,11 @@ class PromptPolicy < ApplicationPolicy
   # Favoritar: qualquer logado, menos o autor.
   def favorite? = signed_in? && !author?
 
+  # Registrar o uso ao copiar o texto (T33): qualquer logado, menos o autor. O uso do próprio prompt não conta no
+  # "usos" do perfil nem no ranking "mais usados". Como em favorite?, a visibilidade vem do escopo Prompt.visible_to,
+  # no controller (UsagesController#set_prompt).
+  def use? = signed_in? && !author?
+
   # S9: o nome de quem escreveu um prompt anônimo só vai para o próprio autor. Admin e moderador veem
   # como qualquer pessoa (a moderação não precisa do nome). O rótulo nas telas vem de
   # PromptAuthorHelper#prompt_author_label.

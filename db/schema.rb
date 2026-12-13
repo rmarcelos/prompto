@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -109,12 +109,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.index ["team_id"], name: "index_prompt_teams_on_team_id"
   end
 
-  create_table "prompt_usages", id: false, force: :cascade do |t|
+  create_table "prompt_usages", primary_key: ["user_id", "prompt_id", "used_on"], force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "prompt_id", null: false
     t.bigint "user_id", null: false
+    t.date "used_on", null: false
     t.index ["prompt_id"], name: "index_prompt_usages_on_prompt_id"
-    t.index ["user_id", "prompt_id"], name: "index_prompt_usages_on_user_id_and_prompt_id"
     t.index ["user_id"], name: "index_prompt_usages_on_user_id"
   end
 

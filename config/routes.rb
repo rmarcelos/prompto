@@ -31,6 +31,8 @@ Rails.application.routes.draw do
 
   resources :prompts do
     resource :favorite, only: [:create, :destroy]
+    # Copiar o texto registra o uso (T33): no máximo 1 por pessoa por prompt por dia. Só JSON, chamado pelo JS de copiar.
+    resource :usage, only: :create, defaults: { format: :json }
     resources :prompt_teams, only: [:destroy], param: :team_id
     resources :comments, only: :create do
       resource :vote, controller: 'comment_votes', only: [:create, :destroy]

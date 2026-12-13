@@ -48,6 +48,25 @@
 			}, copyFeedbackDuration);
 		}
 
+		// B7 (T33): registra o uso do prompt depois de copiar. Sem await: o retorno visual não espera a resposta, e uma
+		// falha não aparece para a pessoa. O servidor grava no máximo 1 uso por pessoa por prompt por dia. Sem caminho
+		// (o autor, cujo uso não conta), não chama nada. O keepalive termina o POST mesmo se a pessoa sair da página.
+		function recordPromptUsage(usagePath) {
+			if (!usagePath) {
+				return;
+			}
+
+			fetch(usagePath, {
+				method: "POST",
+				keepalive: true,
+				headers: {
+					"Accept": "application/json",
+					"X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
+					"X-Requested-With": "XMLHttpRequest"
+				}
+			}).catch(() => {});
+		}
+
 		function bindCopyButton(button) {
 			if (button.dataset.copyBound === "true") {
 				return;
@@ -59,6 +78,7 @@
 				try {
 					await copyTextToClipboard(textToCopy);
 					showCopyFeedback(button, "copiado");
+					recordPromptUsage(button.dataset.usagePath);
 				} catch (error) {
 					showCopyFeedback(button, "erro ao copiar");
 				}

@@ -73,13 +73,10 @@ class Users::Deletion
   end
 
   # O que ainda tem a pessoa como autora é privado (ou sem visibilidade válida): sai com os dependentes
-  # do Prompt (comentários e os votos deles, favoritos e os vínculos prompt_tags e prompt_teams; as
+  # do Prompt (comentários e os votos deles, favoritos, usos e os vínculos prompt_tags e prompt_teams; as
   # etiquetas e as equipes ficam). O contador dos favoritos e dos usos morre com o prompt.
   def destroy_private_prompts
-    private_prompts = Prompt.where(creator_id: user.id)
-    # PromptUsage não tem chave primária: o dependent: :destroy quebraria. Os usos saem antes, direto.
-    PromptUsage.where(prompt_id: private_prompts.select(:id)).delete_all
-    private_prompts.find_each(&:destroy!)
+    Prompt.where(creator_id: user.id).find_each(&:destroy!)
   end
 
   # Em qualquer prompt, com os votos (dependent: :destroy do Comment). Se era o comentário fixado de um
@@ -88,7 +85,8 @@ class Users::Deletion
     Comment.where(creator_id: user.id).find_each(&:destroy!)
   end
 
-  # Os usos da pessoa nos prompts que ficam. Sem chave primária, apaga direto e desconta uses_count.
+  # Os usos da pessoa nos prompts que ficam, em lote: desconta o uses_count de cada prompt de uma vez e apaga tudo
+  # num DELETE só, em vez de um destroy por uso (a pessoa pode ter um uso por dia em cada prompt).
   def delete_prompt_usages
     user.prompt_usages.group(:prompt_id).count.each do |prompt_id, count|
       Prompt.update_counters(prompt_id, uses_count: -count)

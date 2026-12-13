@@ -7,6 +7,8 @@
 <%# @can_edit_fields (sempre booleano no controller) é a única fonte, no servidor e no Vue (data-can-edit-fields). %>
 <%# B6: data-copy-content é o texto puro do prompt salvo (prompt_plain_text), em atributo estático, sem j. Quem
     edita copia o texto calculado a partir do HTML atual do editor (htmlToPlainText, em _vue_app). %>
+<%# B7 (T33): data-usage-path é onde o JS registra o uso depois de copiar. Vazio para o autor (o uso do próprio
+    prompt não conta) e num prompt novo. %>
 <div
     class="prompts-new-page"
     id="prompt-form-app"
@@ -32,6 +34,7 @@
     data-favorite-path="<%= @prompt.persisted? ? prompt_favorite_path(@prompt) : '' %>"
     data-favorite-return-path="<%= @prompt.persisted? ? prompt_path(@prompt) : '' %>"
     data-copy-content="<%= prompt_plain_text(@prompt.content) %>"
+    data-usage-path="<%= @prompt.persisted? && policy(@prompt).use? ? prompt_usage_path(@prompt) : '' %>"
     data-visibility="<%= @prompt.visibility.presence || "private" %>"
 >
     <% category_filter_path = if @prompt.persisted? && @prompt.category_id.present?

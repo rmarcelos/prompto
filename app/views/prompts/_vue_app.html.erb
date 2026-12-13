@@ -164,6 +164,26 @@
 			return normalizedText;
 		};
 
+		// B7 (T33): registra o uso do prompt depois de copiar. Sem await: o retorno visual não espera a resposta, e uma
+		// falha não aparece para a pessoa. O servidor grava no máximo 1 uso por pessoa por prompt por dia. Sem caminho
+		// (o autor, cujo uso não conta, e o prompt novo), não chama nada. Sem o signal do lifecycle: sair da página não
+		// cancela o POST, e o keepalive o termina mesmo numa carga completa.
+		const recordPromptUsage = (usagePath) => {
+			if (!usagePath) {
+				return;
+			}
+
+			fetch(usagePath, {
+				method: 'POST',
+				keepalive: true,
+				headers: {
+					'Accept': 'application/json',
+					'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '',
+					'X-Requested-With': 'XMLHttpRequest'
+				}
+			}).catch(() => {});
+		};
+
 		// B4: nomes de categoria e de etiqueta comparados sem caixa e sem acento ("márketing" acha "Marketing"). O
 		// servidor normaliza os espaços (squish) e não deixa repetir o nome em outra caixa.
 		const squishText = (text) => text.trim().replace(/\s+/g, ' ');
@@ -304,6 +324,7 @@
 			const favoritePath = root.dataset.favoritePath || '';
 			const favoriteReturnPath = root.dataset.favoriteReturnPath || window.location.pathname;
 			const copyContent = root.dataset.copyContent || '';
+			const usagePath = root.dataset.usagePath || '';
 			const isAnonymous = parseBooleanFlag(root.dataset.isAnonymous, false);
 			const isEditing = parseBooleanFlag(root.dataset.isEditing, false);
 			const visibilityValue = root.dataset.visibility || 'private';
@@ -653,6 +674,7 @@
 						try {
 							await copyTextToClipboard(textToCopy);
 							this.showCopyFeedback(translations.copyFeedbackSuccess);
+							recordPromptUsage(usagePath);
 						} catch (error) {
 							this.showCopyFeedback(translations.copyFeedbackError);
 						}
