@@ -7,4 +7,13 @@ module PromptAuthorHelper
 
     (prompt.creator || viewer).name
   end
+
+  # T16: o nome de quem comentou. O comentário do autor no próprio prompt anônimo aparece como "Autor do prompt" para
+  # quem não pode ver o autor: o nome dele ali desfaria o anonimato.
+  def comment_author_label(comment, viewer)
+    prompt = comment.prompt
+    return t("prompts.comment.prompt_author") if comment.creator_id == prompt.creator_id && !PromptPolicy.new(viewer, prompt).see_author?
+
+    comment.creator.name
+  end
 end

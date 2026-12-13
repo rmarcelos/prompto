@@ -152,6 +152,14 @@ en:
     flashes:
       create:
         success: Comment created successfully.
+      destroy:
+        success: Comment deleted.
+      pin:
+        success: Comment pinned to the top.
+      unpin:
+        success: Comment unpinned.
+      update:
+        success: Comment updated.
   common:
     actions: Action
     back: Back
@@ -308,9 +316,23 @@ en:
         other: "%{count} likes"
       next_tag: Show next tag
     comment:
+      action_error: The action on the comment could not be completed. Reload the page and try again.
+      actions:
+        delete: Delete
+        edit: Edit
+        pin: Pin
+        save: Save
+        unpin: Unpin
       author_cannot_vote: Authors cannot vote on their own comment
+      delete_subtitle: The text leaves the page for good; the votes stay.
       downvote_title: Downvote comment
+      edit_label: Edit comment
+      pinned: Pinned
+      prompt_author: Prompt author
       remove_vote_title: Remove vote
+      removed: Comment removed
+      removed_cannot_vote: A removed comment does not take votes
+      resource_name: this comment
       upvote_title: Upvote comment
       vote_error: The vote could not be recorded.
     comments_section:
@@ -322,7 +344,7 @@ en:
         hint: Suggest revisions by copying prompt excerpts and marking additions in green, changes in yellow, and removals in red.
         removed: Removal
       save_first: Save the prompt before enabling comments and votes.
-      single_comment_body: Delete the previous one to add a new comment
+      single_comment_body: Edit your comment below or delete it to write a new one.
       single_comment_title: You already suggested an improvement for this prompt
       submit: Comment
       submit_error: The comment could not be sent.

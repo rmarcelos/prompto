@@ -1376,6 +1376,9 @@
 			}, { signal });
 		};
 
+		// Comentar, editar, excluir, fixar e desafixar (T34): todo formulário com data-async-comment-form vai por JSON (o
+		// _method do Rails segue no FormData), e a resposta traz a seção nova, que troca a atual, e a mensagem. Sem corpo
+		// JSON (403 ou 404), mostra o erro do formulário (data-async-comment-error) ou o de enviar comentário.
 		const bindAsyncCommentSubmission = () => {
 			document.addEventListener('submit', async (event) => {
 				const form = event.target.closest('[data-async-comment-form="true"]');
@@ -1416,12 +1419,53 @@
 					replaceCommentsSection(payload.comments_section_html);
 					renderTransientAlert(payload.message, payload.message_type);
 				} catch (error) {
-					renderTransientAlert("<%= j t('prompts.comments_section.submit_error') %>", 'error');
+					renderTransientAlert(form.dataset.asyncCommentError || "<%= j t('prompts.comments_section.submit_error') %>", 'error');
 				} finally {
 					form.dataset.commentRequestInFlight = 'false';
 					if (submitButton) {
 						submitButton.disabled = false;
 					}
+				}
+			}, { signal });
+		};
+
+		// Editar comentário (T34): "Editar" e "Cancelar" (data-comment-edit-toggle) abrem e fecham o formulário no lugar do
+		// texto. Ao cancelar, o campo volta ao texto salvo. Salvar é o envio por JSON acima, que troca a seção inteira.
+		const bindCommentEditToggle = () => {
+			const savedEditorHtml = new WeakMap();
+
+			document.addEventListener('click', (event) => {
+				const toggle = event.target.closest('[data-comment-edit-toggle]');
+				const panel = toggle && document.getElementById(toggle.dataset.commentEditToggle);
+				const item = panel?.closest('[data-comment-id]');
+				if (!item) {
+					return;
+				}
+
+				event.preventDefault();
+				const opening = panel.hidden;
+				const editor = panel.querySelector('[data-rich-editor="true"]');
+				const source = panel.querySelector('[data-rich-editor-source="true"]');
+				const opener = item.querySelector(`[aria-controls="${panel.id}"]`);
+
+				if (opening) {
+					if (editor && !savedEditorHtml.has(editor)) {
+						savedEditorHtml.set(editor, editor.innerHTML);
+					}
+				} else if (editor && source) {
+					editor.innerHTML = savedEditorHtml.get(editor) ?? editor.innerHTML;
+					source.value = source.defaultValue;
+				}
+
+				panel.hidden = !opening;
+				item.classList.toggle('is-editing', opening);
+				opener?.setAttribute('aria-expanded', String(opening));
+
+				if (opening && editor) {
+					editor.focus();
+					placeCaretAtEnd(editor);
+				} else {
+					opener?.focus();
 				}
 			}, { signal });
 		};
@@ -1507,6 +1551,7 @@
 
 		bindRichTextFormatting();
 		bindAsyncCommentSubmission();
+		bindCommentEditToggle();
 		bindAsyncCommentVotes();
 		document.addEventListener("turbo:before-render", teardown, { signal });
 

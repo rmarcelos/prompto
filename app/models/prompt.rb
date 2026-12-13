@@ -69,13 +69,25 @@ class Prompt < ApplicationRecord
         creator_id == user.id || favorited_by?(user)
     end
 
+    # Fixar (D4, T34): o autor fixa um comentário ativo do próprio prompt (pinned_comment_from_this_prompt); com nil,
+    # solta. Fixar não é editar o prompt: o updated_at ("última edição") não muda. Se não salvar, o fixado volta ao
+    # que estava (a seção devolvida com o erro não mostra como fixado o que não foi), e os erros ficam em errors.
+    def pin_comment(comment)
+        self.pinned_comment = comment
+        return true if save(touch: false)
+
+        restore_attributes([ :pinned_comment_id ])
+        false
+    end
+
     private
 
     # S8: só um comentário do próprio prompt pode ser fixado. Isso já garante que cada comentário
     # fica fixado em um prompt só (a antiga validação de unicidade). Num prompt novo, `comments` é vazio.
+    # T34: e só um comentário ativo (o removido, com deleted_at, não volta para o topo).
     # Só quando o fixado muda: um prompt com fixado inválido gravado antes da correção continua editável.
     def pinned_comment_from_this_prompt
-        return if pinned_comment_id.nil? || comments.exists?(pinned_comment_id)
+        return if pinned_comment_id.nil? || comments.active.exists?(pinned_comment_id)
 
         errors.add(:pinned_comment, :invalid)
     end

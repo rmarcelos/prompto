@@ -1,7 +1,8 @@
 <% content_for :title, @prompt.title %>
 
 <% content_for :head do %>
-    <%= render "head_assets" %>
+    <%= render "prompts/head_assets" %>
 <% end %>
 
-<%= render "editor", page_title: nil, submit_label: t('prompts.show.submit_label') %>
+<%# Caminhos completos nos partials: o CommentsController também devolve esta página, com o erro de um comentário (T34). %>
+<%= render "prompts/editor", page_title: nil, submit_label: t('prompts.show.submit_label') %>

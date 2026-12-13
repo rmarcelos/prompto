@@ -152,6 +152,14 @@ pt-BR:
     flashes:
       create:
         success: Comentário criado com sucesso.
+      destroy:
+        success: Comentário excluído.
+      pin:
+        success: Comentário fixado no topo.
+      unpin:
+        success: Comentário desafixado.
+      update:
+        success: Comentário atualizado.
   common:
     actions: Ação
     back: Voltar
@@ -308,9 +316,23 @@ pt-BR:
         other: "%{count} curtidas"
       next_tag: Mostrar próxima tag
     comment:
+      action_error: Não foi possível concluir a ação no comentário. Recarregue a página e tente de novo.
+      actions:
+        delete: Excluir
+        edit: Editar
+        pin: Fixar
+        save: Salvar
+        unpin: Desafixar
       author_cannot_vote: O autor não pode votar no próprio comentário
+      delete_subtitle: O texto sai da página e não volta; os votos ficam.
       downvote_title: Votar negativamente
+      edit_label: Editar comentário
+      pinned: Fixado
+      prompt_author: Autor do prompt
       remove_vote_title: Remover voto
+      removed: Comentário removido
+      removed_cannot_vote: Comentário removido não recebe votos
+      resource_name: este comentário
       upvote_title: Votar positivamente
       vote_error: Não foi possível registrar o voto.
     comments_section:
@@ -322,7 +344,7 @@ pt-BR:
         hint: Sugira revisões copiando trechos do prompt e marcando em verde adições, amarelo alterações e vermelho remoções.
         removed: Remoção
       save_first: Salve o prompt antes de habilitar comentários e curtidas.
-      single_comment_body: Apague a anterior para poder adicionar um novo comentário
+      single_comment_body: Edite o seu comentário abaixo ou exclua-o para escrever um novo.
       single_comment_title: Você já sugeriu uma melhoria para este prompt
       submit: Comentar
       submit_error: Não foi possível enviar o comentário.

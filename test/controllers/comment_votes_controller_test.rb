@@ -107,6 +107,27 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("activerecord.errors.models.comment_vote.attributes.base.author_cannot_like_own_comment"), flash[:error]
   end
 
+  # T34: os votos do comentário removido ficam como estavam: ninguém vota nele nem tira o voto.
+  test "T34: comentário removido não recebe voto, e os votos dele ficam" do
+    prompt, comment, voter = build_prompt_comment_and_voter
+    CommentVote.create!(comment: comment, user: voter, value: 1)
+    other_voter = User.create!(email: "comment-vote-other-#{SecureRandom.hex(4)}@example.com", name: "Comment Vote Other", role: "user", password: "123456", password_confirmation: "123456")
+    comment.update!(deleted_at: Time.current)
+
+    sign_in other_voter
+    assert_no_difference("CommentVote.count") do
+      post prompt_comment_vote_path(prompt, comment), params: { value: -1 }, as: :json
+    end
+    assert_response :forbidden
+
+    sign_in voter
+    assert_no_difference("CommentVote.count") do
+      delete prompt_comment_vote_path(prompt, comment), as: :json
+    end
+    assert_response :forbidden
+    assert_equal 1, comment.reload.votes_score
+  end
+
   private
 
   def build_prompt_comment_and_voter

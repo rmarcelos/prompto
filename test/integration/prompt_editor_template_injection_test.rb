@@ -87,6 +87,35 @@ class PromptEditorTemplateInjectionTest < ActionDispatch::IntegrationTest
     assert_user_text_protected "descricao-nova", "conteudo", "categoria", "comentario", "comentarista"
   end
 
+  # T34: quem escreveu o comentário recebe o formulário de edição com o texto dele, e o autor do prompt, os botões de
+  # fixar. O HTML que volta por JSON (comments_section_html) entra na página depois da montagem do Vue, mas segue a
+  # mesma regra: a seção inteira com v-pre, e nada de diretiva do Vue dentro dela.
+  test "T34: o formulário de edição, o selo de fixado e a seção devolvida por JSON ficam dentro de [v-pre]" do
+    comment = @prompt.comments.first
+    @prompt.update!(pinned_comment: comment)
+
+    [ @commenter, @author ].each do |user|
+      sign_in user
+      get prompt_path(@prompt)
+
+      assert_response :success
+      assert_user_text_protected "comentario", "comentarista"
+      sign_out user
+    end
+
+    sign_in @commenter
+    patch prompt_comment_path(@prompt, comment), params: { comment: { content: "<p>#{payload('comentario-editado')}</p>" } }, as: :json
+
+    assert_response :success
+    section = Nokogiri::HTML5.fragment(response.parsed_body["comments_section_html"]).at_css("#comments-section")
+    assert section, "seção de comentários não encontrada no JSON"
+    assert section.key?("v-pre"), "a seção devolvida por JSON precisa de v-pre"
+    assert_includes section.text, payload("comentario-editado")
+    assert_includes section.text, payload("comentarista")
+    assert_empty section.css("*").select { |element| vue_directives(element).any? }.map { |element| element_label(element) },
+                 "diretiva do Vue na seção devolvida por JSON"
+  end
+
   # B4 (T30): o combobox cria categoria pelo editor. O nome digitado, o rótulo "Criar categoria “…”" e os nomes
   # da lista são montados no navegador, fora do HTML do servidor: aqui se confere que o template do combobox só
   # os recebe por v-text (sem {{ }} nem v-html). A prova com {{ 1+1 }} e <b> no navegador está no relatório.

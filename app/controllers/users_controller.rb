@@ -215,8 +215,13 @@ class UsersController < ApplicationController
     Prompt.joins(:favorites).where(favorites: { user_id: @user.id }).distinct
   end
 
+  # Só os comentários ativos (T35, T34). T16: o comentário do dono do perfil no próprio prompt anônimo só aparece para
+  # ele (view_anonymous_prompts?): para os outros, o texto, igual ao da página do prompt, ligaria o nome ao prompt.
   def commented_comments_scope
-    @user.created_comments.where(deleted_at: nil)
+    comments = @user.created_comments.active
+    return comments if policy(@user).view_anonymous_prompts?
+
+    comments.where.not(prompt_id: @user.created_prompts.where(is_anonymous: true).select(:id))
   end
 
   def apply_comment_filters(relation)
@@ -274,7 +279,7 @@ class UsersController < ApplicationController
 
     Prompt.where(id: profile_created_prompts_scope.select(:id))
           .or(Prompt.where(id: Favorite.where(user_id: @user.id).select(:prompt_id)))
-          .or(Prompt.where(id: Comment.where(creator_id: @user.id).select(:prompt_id)))
+          .or(Prompt.where(id: commented_comments_scope.select(:prompt_id)))
   end
 
   # Prompts do perfil (lista, números e filtros). S9: os anônimos só para o próprio dono.

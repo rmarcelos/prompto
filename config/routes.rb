@@ -34,7 +34,13 @@ Rails.application.routes.draw do
     # Copiar o texto registra o uso (T33): no máximo 1 por pessoa por prompt por dia. Só JSON, chamado pelo JS de copiar.
     resource :usage, only: :create, defaults: { format: :json }
     resources :prompt_teams, only: [:destroy], param: :team_id
-    resources :comments, only: :create do
+    # Comentários (T34): cada pessoa cria, edita e exclui o seu (moderador e admin excluem qualquer um; a exclusão é
+    # lógica). O autor do prompt fixa um comentário (D4): PATCH /pin fixa, DELETE /pin solta.
+    resources :comments, only: %i[create update destroy] do
+      member do
+        patch :pin
+        delete :pin, action: :unpin
+      end
       resource :vote, controller: 'comment_votes', only: [:create, :destroy]
     end
   end
